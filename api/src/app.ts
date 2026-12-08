@@ -16,6 +16,7 @@ import { placeRouter } from './routes/places.ts'
 import { preferenceRouter } from './routes/preferences.ts'
 import { activityRouter, tripRouter } from './routes/trips.ts'
 import { socialRouter } from './routes/social.ts'
+import { weatherRouter } from './routes/weather.ts'
 
 export type AppDeps = {
   corsOrigin: string
@@ -89,6 +90,16 @@ export function createApp({ corsOrigin, checkDb, db, config, generateLimiter }: 
   app.use('/api/auth', authRouter({ db, config }))
   app.use('/api/me/preferences', preferenceRouter({ db, config }))
   app.use('/api/trips', tripRouter({ db, config, generateLimiter: aiLimiter }))
+
+  const weatherLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 60,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    skip: () => isTest,
+    message: { error: { code: 'WEATHER_RATE_LIMITED', message: 'Çok fazla hava durumu isteği. Biraz sonra tekrar dene.' } },
+  })
+  app.use('/api/trips', weatherRouter({ db, config, limiter: weatherLimiter }))
   app.use(
     '/api/agent',
     rateLimit({

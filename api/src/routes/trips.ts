@@ -3,6 +3,8 @@ import type { RequestHandler } from 'express'
 import { z } from 'zod'
 import type { Config } from '../config.ts'
 import { findCandidates } from '../data/places.ts'
+import { catalogCoordinateForPlace } from '../services/city-catalog.ts'
+import { isValidPlaceCoordinate } from '../services/weather/rules.ts'
 import { ACTIVITY_CATEGORIES } from '../domain.ts'
 import { buildTripCalendar, icsFileName } from '../lib/ics.ts'
 import { toNumber } from '../lib/serialize.ts'
@@ -134,8 +136,8 @@ function serializeActivity(activity: {
 
 /**
  * Deneyimi aktiviteye bağlarken Place önbelleğine de yazar. Katalogda koordinat
- * bulunmadığı için mevcut üretim akışındaki gibi 0/0 kullanılır; var olan kaydın
- * koordinatları güncellenmez. Yer yazılamazsa aktivite yine oluşturulur.
+ * varsa gerçek koordinat kullanılır; yoksa yeni koordinat uydurulmaz. Mevcut
+ * geçerli koordinat bozulmaz; yalnızca eksik/geçersiz koordinat katalogdan doldurulur.
  */
 async function upsertExperiencePlace(
   db: Db,
@@ -149,23 +151,51 @@ async function upsertExperiencePlace(
     tags: string[]
   },
 ) {
+  const coord = catalogCoordinateForPlace(experience.googlePlaceId)
   try {
-    return await db.place.upsert({
+    let existing = await db.place.findUnique({
       where: { googlePlaceId: experience.googlePlaceId },
-      create: {
-        googlePlaceId: experience.googlePlaceId,
-        name: experience.name,
-        lat: 0,
-        lng: 0,
-        address: experience.address,
-        rating: experience.rating,
-        types: [experience.category, ...experience.tags],
-      },
-      update: {
-        name: experience.name,
-        address: experience.address,
-        rating: experience.rating,
-      },
+    })
+
+    const baseData = {
+      name: experience.name,
+      address: experience.address,
+      rating: experience.rating,
+    }
+
+    if (!existing) {
+      try {
+        return await db.place.create({
+          data: {
+            googlePlaceId: experience.googlePlaceId,
+            ...baseData,
+            lat: coord?.lat ?? 0,
+            lng: coord?.lng ?? 0,
+            types: [experience.category, ...experience.tags],
+          },
+        })
+      } catch (error) {
+        // Başka bir istek aynı Place'i oluşturduysa onun kaydını kullan.
+        if (typeof error !== 'object' || error === null || !('code' in error) || error.code !== 'P2002') {
+          throw error
+        }
+        existing = await db.place.findUnique({
+          where: { googlePlaceId: experience.googlePlaceId },
+        })
+        if (!existing) throw error
+      }
+    }
+
+    if (!isValidPlaceCoordinate(existing.lat, existing.lng) && coord) {
+      return await db.place.update({
+        where: { googlePlaceId: experience.googlePlaceId },
+        data: { ...baseData, lat: coord.lat, lng: coord.lng },
+      })
+    }
+
+    return await db.place.update({
+      where: { googlePlaceId: experience.googlePlaceId },
+      data: baseData,
     })
   } catch (error) {
     console.warn('[trips] deneyim yeri bağlanamadı:', experience.id, error)
@@ -323,13 +353,18 @@ export function tripRouter({
             },
             update: {
               name: candidate.name,
-              lat: candidate.lat,
-              lng: candidate.lng,
               address: candidate.address,
               rating: candidate.rating,
               types: candidate.types,
             },
           })
+          if (!isValidPlaceCoordinate(place.lat, place.lng) &&
+              isValidPlaceCoordinate(candidate.lat, candidate.lng)) {
+            await tx.place.update({
+              where: { id: place.id },
+              data: { lat: candidate.lat, lng: candidate.lng },
+            })
+          }
           placeIdByGoogleId.set(candidate.googlePlaceId, place.id)
         }
 

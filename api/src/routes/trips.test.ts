@@ -1,6 +1,6 @@
 import request from 'supertest'
 import type { Response } from 'supertest'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../app.ts'
 import { loadConfig } from '../config.ts'
 import { signSession } from '../lib/jwt.ts'
@@ -171,7 +171,7 @@ describe('geziye deneyim ekleme', () => {
       endTime: '11:00',
       estimatedCost: 35,
       place: {
-        googlePlaceId: 'catalog-paris-eiffel',
+        googlePlaceId: 'catalog:paris:eyfel',
         name: 'Eyfel Kulesi',
         address: 'Champ de Mars',
         rating: 4.7,
@@ -194,6 +194,88 @@ describe('geziye deneyim ekleme', () => {
     expect(res.body.trip.days[1].activities.map((activity: { title: string }) => activity.title)).toEqual([
       'Eyfel Kulesi',
     ])
+  })
+
+  it('katalog koordinatını Place kaydına yazar; (0, 0) üretmez', async () => {
+    const { app } = appWithTripDb()
+    const res = await request(app)
+      .post(`/api/trips/${TRIP_ID}/experiences`)
+      .set('Cookie', sessionFor(TRIP_OWNER_ID))
+      .send({ experienceIds: ['exp-louvre'] })
+
+    expect(res.status).toBe(201)
+    const place = res.body.trip.days[0].activities[0].place
+    expect(place.googlePlaceId).toBe('catalog:paris:louvre')
+    expect(place.lat).toBeCloseTo(48.8606)
+    expect(place.lng).toBeCloseTo(2.3376)
+  })
+
+  it('mevcut geçerli koordinatı bozmaz', async () => {
+    const { app } = appWithTripDb({
+      places: [
+        {
+          googlePlaceId: 'catalog:paris:louvre',
+          name: 'Louvre Müzesi',
+          lat: 48.86,
+          lng: 2.34,
+          address: 'Rue de Rivoli',
+          rating: 4.8,
+          types: ['museum'],
+        },
+      ],
+    })
+    const res = await request(app)
+      .post(`/api/trips/${TRIP_ID}/experiences`)
+      .set('Cookie', sessionFor(TRIP_OWNER_ID))
+      .send({ experienceIds: ['exp-louvre'] })
+
+    expect(res.status).toBe(201)
+    const place = res.body.trip.days[0].activities[0].place
+    expect(place.lat).toBeCloseTo(48.86)
+    expect(place.lng).toBeCloseTo(2.34)
+  })
+
+  it('eşzamanlı aktarılan aynı yeni yeri iki aktiviteye de bağlar', async () => {
+    const { app, db } = appWithTripDb()
+    const placeStore = db.place as unknown as {
+      findUnique(args: { where: { googlePlaceId: string } }): Promise<{ id: string } | null>
+      create(args: { data: { googlePlaceId: string } }): Promise<{ id: string }>
+    }
+    const originalFind = placeStore.findUnique.bind(placeStore)
+    const originalCreate = placeStore.create.bind(placeStore)
+    let reads = 0
+    let releaseReads!: () => void
+    const bothRead = new Promise<void>((resolve) => { releaseReads = resolve })
+
+    vi.spyOn(placeStore, 'findUnique').mockImplementation(async (args) => {
+      const found = await originalFind(args)
+      reads += 1
+      if (reads === 2) releaseReads()
+      await bothRead
+      return found
+    })
+
+    let creates = 0
+    vi.spyOn(placeStore, 'create').mockImplementation(async (args) => {
+      creates += 1
+      if (creates > 1) {
+        throw Object.assign(new Error('googlePlaceId unique constraint'), { code: 'P2002' })
+      }
+      return originalCreate(args)
+    })
+
+    const importExperience = () => request(app)
+      .post(`/api/trips/${TRIP_ID}/experiences`)
+      .set('Cookie', sessionFor(TRIP_OWNER_ID))
+      .send({ experienceIds: ['exp-louvre'] })
+
+    const [first, second] = await Promise.all([importExperience(), importExperience()])
+    expect(first.status).toBe(201)
+    expect(second.status).toBe(201)
+    expect(first.body.trip.days[0].activities.at(-1).place?.googlePlaceId)
+      .toBe('catalog:paris:louvre')
+    expect(second.body.trip.days[0].activities.at(-1).place?.googlePlaceId)
+      .toBe('catalog:paris:louvre')
   })
 
   it('başka kullanıcının gezisi veya bilinmeyen deneyim için 404 döner', async () => {

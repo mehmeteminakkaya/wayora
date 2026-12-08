@@ -24,6 +24,9 @@ export type CatalogCity = {
   slug: string
   name: string
   country: string
+  latitude: number
+  longitude: number
+  timezone: string
   summary: string
   bestSeason: string
   aliases: string[]
@@ -50,6 +53,9 @@ export const CITY_CATALOG: CatalogCity[] = [
     slug: 'istanbul',
     name: 'İstanbul',
     country: 'Türkiye',
+    latitude: 41.0082,
+    longitude: 28.9784,
+    timezone: 'Europe/Istanbul',
     summary:
       'İki kıta, üç imparatorluk ve sayısız mahalle. İstanbul; tarihi yarımadanın anıtlarından Kadıköy pazarına, Boğaz vapurundan Balat sokaklarına kadar her bütçeye açık bir şehir.',
     bestSeason: 'Nisan-Haziran ve Eylül-Kasım',
@@ -225,6 +231,9 @@ export const CITY_CATALOG: CatalogCity[] = [
     slug: 'paris',
     name: 'Paris',
     country: 'Fransa',
+    latitude: 48.8566,
+    longitude: 2.3522,
+    timezone: 'Europe/Paris',
     summary:
       'Müzeler, bulvar kahveleri ve Seine kıyısı. Paris’te pahalı ikonlardan ücretsiz mahalle yürüyüşlerine kadar geniş bir seçenek var; planı bütçeye göre katmanlamak kolay.',
     bestSeason: 'Nisan-Haziran ve Eylül-Ekim',
@@ -381,6 +390,9 @@ export const CITY_CATALOG: CatalogCity[] = [
     slug: 'roma',
     name: 'Roma',
     country: 'İtalya',
+    latitude: 41.9028,
+    longitude: 12.4964,
+    timezone: 'Europe/Rome',
     summary:
       'Açık hava müzesi gibi bir merkez, Trastevere’de akşam yemeği ve Vatikan’da sanat. Roma’da yürüyüş mesafeleri kısa görünse de her gün için gerçekçi bir tempo gerekir.',
     bestSeason: 'Nisan-Mayıs ve Eylül-Ekim',
@@ -535,6 +547,9 @@ export const CITY_CATALOG: CatalogCity[] = [
     slug: 'barselona',
     name: 'Barselona',
     country: 'İspanya',
+    latitude: 41.3851,
+    longitude: 2.1734,
+    timezone: 'Europe/Madrid',
     summary:
       'Gaudí mimarisi, Gotik sokaklar, tapas barları ve deniz. Barselona’da bir günü mimariye, bir günü mahalle ve yemeğe, bir günü de plaja ayırmak iyi çalışır.',
     bestSeason: 'Mayıs-Haziran ve Eylül',
@@ -690,6 +705,9 @@ export const CITY_CATALOG: CatalogCity[] = [
     slug: 'londra',
     name: 'Londra',
     country: 'Birleşik Krallık',
+    latitude: 51.5074,
+    longitude: -0.1278,
+    timezone: 'Europe/London',
     summary:
       'Ücretsiz müzeler, dev parklar, pazar kahvaltıları ve tiyatro. Londra pahalı görünse de şehrin en iyi müzelerinin çoğu ücretsiz; bütçeyi ulaşım ve yemekte yönetmek gerekiyor.',
     bestSeason: 'Mayıs-Eylül',
@@ -846,6 +864,9 @@ export const CITY_CATALOG: CatalogCity[] = [
     slug: 'amsterdam',
     name: 'Amsterdam',
     country: 'Hollanda',
+    latitude: 52.3676,
+    longitude: 4.9041,
+    timezone: 'Europe/Amsterdam',
     summary:
       'Kanallar, bisikletler ve müze meydanı. Amsterdam küçük ve yürünebilir; gün içinde iki müze ile bir mahalle turu yapmak için yeterli zaman kalır.',
     bestSeason: 'Nisan-Mayıs ve Eylül',
@@ -1002,6 +1023,9 @@ export const CITY_CATALOG: CatalogCity[] = [
     slug: 'berlin',
     name: 'Berlin',
     country: 'Almanya',
+    latitude: 52.52,
+    longitude: 13.405,
+    timezone: 'Europe/Berlin',
     summary:
       'Tarih, sokak kültürü, parklar ve gece hayatı. Berlin’de ücretsiz anıtlar ve parklar gündüzü doldurur; akşam için Kreuzberg veya Neukölln’e geçebilirsiniz.',
     bestSeason: 'Mayıs-Eylül',
@@ -1157,6 +1181,9 @@ export const CITY_CATALOG: CatalogCity[] = [
     slug: 'prag',
     name: 'Prag',
     country: 'Çekya',
+    latitude: 50.0755,
+    longitude: 14.4378,
+    timezone: 'Europe/Prague',
     summary:
       'Orta Çağ meydanları, kale, nehir kıyısı ve uygun fiyatlı bira. Prag’da merkez yürünebilir; günübirlik için Český Krumlov veya Karlovy Vary eklenebilir.',
     bestSeason: 'Nisan-Haziran ve Eylül-Ekim',
@@ -1312,6 +1339,9 @@ export const CITY_CATALOG: CatalogCity[] = [
     slug: 'viyana',
     name: 'Viyana',
     country: 'Avusturya',
+    latitude: 48.2082,
+    longitude: 16.3738,
+    timezone: 'Europe/Vienna',
     summary:
       'Saraylar, kahve evleri ve klasik müzik. Viyana düzenli ve pahalı bir şehir; müze ve kahve molalarını birleştiren sakin bir plan en verimlisi.',
     bestSeason: 'Mayıs-Eylül ve Aralık',
@@ -1468,6 +1498,9 @@ export const CITY_CATALOG: CatalogCity[] = [
     slug: 'lizbon',
     name: 'Lizbon',
     country: 'Portekiz',
+    latitude: 38.7169,
+    longitude: -9.1399,
+    timezone: 'Europe/Lisbon',
     summary:
       'Yedi tepe, tramvaylar, fado ve deniz kıyısı. Lizbon’da manzaralı sokaklar ve uygun fiyatlı yemekler günü doldurur; Sintra veya Cascais için bir gün ayırın.',
     bestSeason: 'Nisan-Haziran ve Eylül-Ekim',
@@ -1623,6 +1656,9 @@ export const CITY_CATALOG: CatalogCity[] = [
     slug: 'madrid',
     name: 'Madrid',
     country: 'İspanya',
+    latitude: 40.4168,
+    longitude: -3.7038,
+    timezone: 'Europe/Madrid',
     summary:
       'Müzeler, meydanlar ve gece geç saatlere kadar süren yemek kültürü. Madrid; Prado’dan Retiro Parkı’na, tapas barlarından saray avlusuna kadar yoğun ama yürünebilir bir şehir.',
     bestSeason: 'Mart-Mayıs ve Eylül-Kasım',
@@ -1797,6 +1833,9 @@ export const CITY_CATALOG: CatalogCity[] = [
     slug: 'floransa',
     name: 'Floransa',
     country: 'İtalya',
+    latitude: 43.7696,
+    longitude: 11.2558,
+    timezone: 'Europe/Rome',
     summary:
       'Rönesans’ın kalbi. Duomo’dan Uffizi’ye, Ponte Vecchio’dan tepedeki manzaraya kadar küçük bir merkezde yoğunlaşan sanat ve mimari.',
     bestSeason: 'Nisan-Haziran ve Eylül-Ekim',
@@ -1972,6 +2011,9 @@ export const CITY_CATALOG: CatalogCity[] = [
     slug: 'venedik',
     name: 'Venedik',
     country: 'İtalya',
+    latitude: 45.4408,
+    longitude: 12.3155,
+    timezone: 'Europe/Rome',
     summary:
       'Kanallar, meydanlar ve adalar. Venedik’te toplu taşıma vapurlarla yürür; merkezde kaybolmak başlı başına bir deneyim.',
     bestSeason: 'Nisan-Haziran ve Eylül-Ekim',
@@ -2144,6 +2186,9 @@ export const CITY_CATALOG: CatalogCity[] = [
     slug: 'atina',
     name: 'Atina',
     country: 'Yunanistan',
+    latitude: 37.9838,
+    longitude: 23.7275,
+    timezone: 'Europe/Athens',
     summary:
       'Antik çağ ile modern şehir iç içe. Akropolis’ten Plaka’ya, tepelerden meydanlara kadar yürüyerek keşfedilebilen bir başkent.',
     bestSeason: 'Nisan-Haziran ve Eylül-Ekim',

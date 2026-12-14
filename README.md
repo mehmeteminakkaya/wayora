@@ -80,6 +80,10 @@ Mevcut sürümde kullanıcı:
 - **Canlı keşif:** Ticketmaster Discovery ile şehir sayfasında ve rota detayında
   şehir etkinlikleri; Duffel test token'ı varsa uçuş fikri. Anahtar yoksa bölüm uydurma
   veri üretmez, yapılandırma notu gösterir. Otel/rezervasyon satışı bu sürümde yoktur.
+- **Hava durumu:** rota detayında her durak için o saatteki hava ve risk uyarısı (aşırı sıcak,
+  yağış, rüzgâr). Open-Meteo kullanılır, anahtar gerekmez; servis yanıt vermezse "bilinmiyor"
+  gösterilir, sayfa bozulmaz.
+- **Takvime ekle:** rota `.ics` dosyası olarak indirilip Google/Apple/Outlook takvimine eklenir.
 - **Wayora Agent:** DeepSeek destekli sohbet; katalog araması, site içi sayfa açma, etkinlik
   ve uçuş fikri araçları. Yalnızca giriş yapmış kullanıcıya açılır, saatte 60 mesajla
   sınırlıdır ve uçuş test verisini açıkça etiketler.
@@ -307,7 +311,8 @@ npm run demo:seed -w api
               │ Mapbox GL (token) / OSM yedeği                     │ Prisma 7
               ▼                                                    ▼
        Harita · stil seçici · marker                      PostgreSQL
-                                                          (yerel prisma dev)
+                                                          (yerelde prisma dev,
+                                                           canlıda Neon)
                                                                    │
                                                                    ▼
                                                      ┌──────────────────────────────────┐
@@ -660,7 +665,8 @@ Bu sürümde bilinçli olarak kapsam dışında bırakılanlar:
 - Kullanıcı yorumu/puanı; katalog puanı editoryal veridir.
 - Canlı trafik, toplu taşıma ve rota geometrisi çizimi; harita katalog koordinatlarını
   marker olarak gösterir, yol tarifi üretmez.
-- PWA/offline harita ve bulut deploy.
+- PWA ve çevrimdışı harita.
+- Hava durumu 16 günlük tahmin ufkuyla sınırlıdır; daha uzak tarihler "bilinmiyor" gösterilir.
 - Fiziksel iOS/Android cihaz testi.
 - Her deneyim için tekil lisanslı fotoğraf; bazı küçük görseller kategori temsilidir.
 
@@ -674,7 +680,9 @@ Bu maddeler tamamlanmış gibi gösterilmez; arayüz gerekli yerlerde fallback v
 - [ ] Rota geometrisi ve adım adım yol tarifi.
 - [ ] Canlı fiyat/rezervasyon sağlayıcısı adaptörü.
 - [ ] PWA ve çevrimdışı rota görüntüleme.
-- [ ] Bulut deploy ve üretim veritabanı.
+- [x] Bulut deploy ve üretim veritabanı (Vercel + Neon PostgreSQL).
+- [x] Durak bazlı hava durumu ve risk uyarıları (Open-Meteo).
+- [x] Rotayı takvim dosyası (`.ics`) olarak indirme.
 - [ ] Fiziksel cihaz ve gerçek kullanıcı testi.
 
 ## Dokümanlar

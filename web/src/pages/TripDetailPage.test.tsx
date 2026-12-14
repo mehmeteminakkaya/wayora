@@ -734,8 +734,12 @@ describe('TripDetailPage aktivite risk uyarısı', () => {
       expect(await screen.findByText('Bugünkü Durak')).toBeInTheDocument()
       await screen.findByText('☀ Açık 18°C')
       expect(weatherCalls).toBe(1)
-      expect(windowAddSpy).toHaveBeenCalledWith('focus', expect.any(Function))
-      expect(documentAddSpy).toHaveBeenCalledWith('visibilitychange', expect.any(Function))
+      // Dinleyiciler weather state'i commit edildikten sonra effect'te eklenir; beklemeden
+      // kontrol etmek saat dilimine göre (ör. Europe/Istanbul) testi kırıyordu.
+      await waitFor(() => {
+        expect(windowAddSpy).toHaveBeenCalledWith('focus', expect.any(Function))
+        expect(documentAddSpy).toHaveBeenCalledWith('visibilitychange', expect.any(Function))
+      })
 
       vi.setSystemTime(new Date('2026-12-06T08:01:00Z')) // Europe/Istanbul 11:01
       act(() => {

@@ -3,12 +3,14 @@ import type { FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { GripVertical } from 'lucide-react'
 import { api } from '../api'
-import type { Activity, ActivityCategory, CreateActivityInput, EventOffer, Trip } from '../api'
+import type { Activity, ActivityCategory, CreateActivityInput, EventOffer, Trip, WeatherDay, WeatherResponse } from '../api'
 import { DetailSkeleton } from '../components/Skeletons'
 import { LiveDiscovery } from '../components/LiveDiscovery'
 import { InteractiveMap } from '../components/InteractiveMap'
 import { Photo } from '../components/Photo'
 import { CATEGORY_LABELS, formatMoney, formatShortDate } from '../lib/format'
+import { activityRiskWarningText, activityWeatherView, weatherTimeContext } from '../lib/activity-weather'
+import type { WeatherTimeContext } from '../lib/activity-weather'
 import { categoryLabel, categoryPhoto, cityCoords, citySlug } from '../lib/photos'
 
 const CATEGORY_OPTIONS: ActivityCategory[] = [
@@ -46,6 +48,17 @@ function priceLabel(value: number | null, currency: string): string {
   if (value === null) return 'Fiyat belirtilmedi'
   if (value === 0) return 'Ücretsiz'
   return formatMoney(value, currency)
+}
+
+function activityWeatherDay(
+  weather: WeatherResponse | null,
+  placeId: string | null,
+  date: string,
+): WeatherDay | null {
+  if (!weather || !placeId) return null
+  const location = weather.locations.find((item) => item.placeIds.includes(placeId))
+  if (!location) return null
+  return location.days.find((day) => day.date === date) ?? null
 }
 
 const DAY_START_MINUTES = 9 * 60
@@ -272,6 +285,9 @@ export function TripDetailPage() {
   const [draggedActivityId, setDraggedActivityId] = useState<string | null>(null)
   const [dropTargetId, setDropTargetId] = useState<string | null>(null)
   const [reorderStatus, setReorderStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const [weather, setWeather] = useState<WeatherResponse | null>(null)
+  const [weatherContext, setWeatherContext] = useState<WeatherTimeContext | null>(null)
+  const weatherTripId = trip?.id
   const dayTabRefs = useRef<Record<string, HTMLButtonElement | null>>({})
 
   useEffect(() => {
@@ -305,6 +321,46 @@ export function TripDetailPage() {
       active = false
     }
   }, [id])
+
+  useEffect(() => {
+    if (!weatherTripId) return
+    let active = true
+    void api.getTripWeather(weatherTripId)
+      .then((data) => {
+        if (!active) return
+        setWeather(data)
+        setWeatherContext(weatherTimeContext(data.city.timezone, new Date()))
+      })
+      .catch(() => {
+        if (!active) return
+        setWeather(null)
+        setWeatherContext(null)
+      })
+    return () => { active = false }
+  }, [weatherTripId])
+
+  // Sekme/pencere yeniden görünür ya da odakta olduğunda destinasyonun yerel
+  // saatini eldeki weather response ile yeniden hesapla; yeni istek yapılmaz.
+  useEffect(() => {
+    if (!weather) return
+    const timezone = weather.city.timezone
+
+    function refreshLocalTime() {
+      setWeatherContext(weatherTimeContext(timezone, new Date()))
+    }
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === 'visible') refreshLocalTime()
+    }
+
+    window.addEventListener('focus', refreshLocalTime)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    return () => {
+      window.removeEventListener('focus', refreshLocalTime)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  }, [weather])
 
   const hasPlan = trip ? trip.days.some((day) => day.activities.length > 0) : false
 
@@ -789,7 +845,6 @@ export function TripDetailPage() {
                   {activeDayTotal === 0 ? 'ÜCRETSİZ' : formatMoney(activeDayTotal, trip.currency)}
                 </span>
               </div>
-
               {view === 'map' ? (
                 <div className="trip-map">
                   <div className="map-frame">
@@ -885,6 +940,13 @@ export function TripDetailPage() {
                     <ol className="timeline" role="list">
                       {activeDay.activities.map((activity) => {
                         const duration = durationLabel(activity.startTime, activity.endTime)
+                        const activityWeather = activityWeatherView(
+                          activityWeatherDay(weather, activity.place?.id ?? null, activeDay.date),
+                          activeDay.date,
+                          activity.startTime,
+                          activity.endTime,
+                          weatherContext,
+                        )
                         const confirming = confirmActivityId === activity.id
                         const deleting = deletingActivityId === activity.id
                         return (
@@ -920,7 +982,25 @@ export function TripDetailPage() {
                                   label={categoryLabel(activity.category)}
                                 />
                                 <div className="timeline-text">
-                                  <h3>{activity.title}</h3>
+                                  <h3>
+                                    {activity.title}
+                                    {activityWeather.kind === 'text' && (
+                                      <span className="activity-weather">
+                                        {activityWeather.text}
+                                      </span>
+                                    )}
+                                    {activityWeather.kind === 'line' && (
+                                      <span className="activity-weather activity-weather--line" aria-hidden="true" />
+                                    )}
+                                    {(activityWeather.kind === 'text' || activityWeather.kind === 'warning') &&
+                                      activityWeather.warning && (
+                                        <span
+                                          className={`activity-weather-warning activity-weather-warning--${activityWeather.warning.severity}`}
+                                        >
+                                          {activityRiskWarningText(activityWeather.warning)}
+                                        </span>
+                                      )}
+                                  </h3>
                                   <p className="meta-line">
                                     <span>
                                       {CATEGORY_LABELS[activity.category] ?? activity.category}
@@ -1052,6 +1132,9 @@ export function TripDetailPage() {
                   <p className="trip-note">
                     Yeni durak seçili günün sonuna eklenir.
                   </p>
+                  {weather?.attribution && (
+                    <p className="trip-note small muted">{weather.attribution}</p>
+                  )}
                 </>
               )}
             </section>

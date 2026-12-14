@@ -125,6 +125,20 @@ for (const city of CITY_CATALOG) {
   }
 }
 
+/**
+ * `catalog:{citySlug}:{experienceSlug}` biçimindeki googlePlaceId için katalog
+ * koordinatını döner. Koordinat yoksa veya geçersizse `null` döner; yeni koordinat
+ * uydurulmaz.
+ */
+export function catalogCoordinateForPlace(
+  googlePlaceId: string,
+): { lat: number; lng: number } | null {
+  const coord = CATALOG_COORDS.get(googlePlaceId)
+  if (!coord) return null
+  if (!Number.isFinite(coord.lat) || !Number.isFinite(coord.lng)) return null
+  return coord
+}
+
 export function serializeExperience(experience: SeededExperience): CityExperienceResponse {
   return {
     id: experience.id,

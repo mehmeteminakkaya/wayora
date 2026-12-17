@@ -9,9 +9,10 @@ planı gün gün düzenler.
 
 İstinye Üniversitesi **JOB-191** ders projesi (GrepThink ekibi).
 
-> **Durum:** V2 çalışıyor. 14 şehir ve 140 deneyimlik katalog, keşif, deneyim seçimi,
-> kimlik doğrulama, onboarding, rota oluşturma, gün planlama, bütçe özeti ve profil
-> akışları uçtan uca hazır. Uygulama **API anahtarı olmadan** çalışır.
+[Canlı uygulama](https://wayora-ten.vercel.app/) · [Demo akışı](#demo-akışı) · [Test sonuçları](#test-ve-doğrulama)
+
+14 şehirde 140 deneyimi keşfedebilir, durakları kendin seçebilir veya planı
+Wayora'ya bırakabilirsin. Temel rota planlama için harici API anahtarı gerekmez.
 
 ![Wayora V2 keşfet ekranı](docs/audit/v2-explore-desktop.png)
 
@@ -21,6 +22,7 @@ planı gün gün düzenler.
 - [Öne çıkanlar](#öne-çıkanlar)
 - [Ekranlar](#ekranlar)
 - [Hızlı başlangıç](#hızlı-başlangıç)
+- [Canlı ortam](#canlı-ortam)
 - [Demo akışı](#demo-akışı)
 - [Mimari](#mimari)
 - [Frontend](#frontend)
@@ -53,7 +55,7 @@ Mevcut sürümde kullanıcı:
 4. Seçimlerini yeni rota akışına taşır; gerekirse giriş yapar ve kaldığı yerden devam eder.
 5. Tarih, toplam bütçe ve tempo bilgisini belirler.
 6. Oluşan rotayı gün şeridinde gezer; durak ekler, siler ve sıralamayı değiştirir.
-7. Rota detayında Ticketmaster etkinliklerini ve Duffel test uçuşlarını görür.
+7. Rota detayında etkinlikleri ve örnek uçuşları inceler.
 8. Tercihlerini profilden günceller; rotalarını yaklaşan, taslak ve geçmiş olarak görür.
 9. **Yol Arkadaşları** ekranında aynı şehir ve tarihlerdeki gezginlerle eşleşir; karşılıklı
    kabulden sonra güvenli biçimde mesajlaşır, engeller veya bildirir.
@@ -77,16 +79,14 @@ Mevcut sürümde kullanıcı:
 - **Yol Arkadaşları:** aynı şehir ve tarih kesişimine göre açıklanabilir eşleşme, karşılıklı
   bağlantı isteği, kabul sonrası sohbet, engelleme ve bildirim. Ev sahipliği yalnızca niyet
   bilgisidir; adres, rezervasyon veya ödeme yoktur.
-- **Canlı keşif:** Ticketmaster Discovery ile şehir sayfasında ve rota detayında
-  şehir etkinlikleri; Duffel test token'ı varsa uçuş fikri. Anahtar yoksa bölüm uydurma
-  veri üretmez, yapılandırma notu gösterir. Otel/rezervasyon satışı bu sürümde yoktur.
-- **Hava durumu:** rota detayında her durak için o saatteki hava ve risk uyarısı (aşırı sıcak,
-  yağış, rüzgâr). Open-Meteo kullanılır, anahtar gerekmez; servis yanıt vermezse "bilinmiyor"
-  gösterilir, sayfa bozulmaz.
-- **Takvime ekle:** rota `.ics` dosyası olarak indirilip Google/Apple/Outlook takvimine eklenir.
-- **Wayora Agent:** DeepSeek destekli sohbet; katalog araması, site içi sayfa açma, etkinlik
-  ve uçuş fikri araçları. Yalnızca giriş yapmış kullanıcıya açılır, saatte 60 mesajla
-  sınırlıdır ve uçuş test verisini açıkça etiketler.
+- **Hava durumu** — Wayora, saati ve geçerli konumu olan duraklar için Open-Meteo'dan
+  saatlik tahmin alır. Aşırı sıcak, yağış ve rüzgâr gibi riskleri gösterir. Bir durakta
+  tahmin alınamazsa diğer duraklar ve gezi planı kullanılabilir kalır.
+- **Takvim aktarımı** — Rota sahibi, API üzerinden geziyi `.ics` dosyası olarak
+  indirip Google Takvim, Apple Takvim veya Outlook'a aktarabilir. Web arayüzünde
+  henüz indirme düğmesi yok.
+- **Wayora Agent** — Giriş yapan kullanıcılar DeepSeek destekli sohbetle katalogda
+  arama yapabilir, uygulama içi sayfaları açabilir, etkinlik ve örnek uçuş bulabilir.
 
 ### Dayanıklılık
 
@@ -245,8 +245,10 @@ DUFFEL_ACCESS_TOKEN=duffel_test_...
 DISCOVERY_TIMEOUT_MS=10000
 ```
 
-Anahtarlar yoksa bölüm sahte veri üretmez; yapılandırma notu gösterir. Ticketmaster anahtarı:
-https://developer.ticketmaster.com · Duffel test hesabı: https://app.duffel.com/join
+Sağlayıcı anahtarı yoksa rota detayı örnek içerik gösterebilir. Uçuş fiyatları
+test verisidir ve rezervasyon yapılamaz.
+
+[Ticketmaster geliştirici hesabı](https://developer.ticketmaster.com) · [Duffel test hesabı](https://app.duffel.com/join)
 
 Otel arama, canlı bilet satın alma ve ödeme bu sürümde yoktur. Bu özellikler partner
 sözleşmesi, ödeme ve iade süreçleri gerektirir; ayrı bir faz olarak planlanmıştır.
@@ -274,15 +276,18 @@ vercel deploy --prod
 
 ## Demo akışı
 
-1. **Keşfet** ekranına git; arama alanına `İstanbul` yaz.
-2. Şehir kartını aç; iki deneyim seç.
-3. Alt özetten seçimleri kontrol et; **Rotanı oluştur**.
-4. Giriş yap veya yeni hesap aç. Giriş sonrası seçimler ve dönüş adresi korunur.
-5. Tarih aralığını ve toplam bütçeyi belirle; rotayı oluştur.
-6. Rota detayında gün şeridini değiştir; durak ekle, sil veya sırala.
-7. **Rotalarım** ekranında rotayı yeniden aç; **Profil** ekranında tercihleri güncelle.
+1. Giriş yap ve [İstanbul sayfasını](https://wayora-ten.vercel.app/kesfet/istanbul) aç.
+2. Kadıköy Pazarı, İstanbul Modern ve Galata Kulesi gibi üç durak seç.
+   **Rotanı oluştur** düğmesine bas.
+3. İki günlük bir tarih aralığı seç ve **Devam** düğmesine bas. Bütçeyi 200 EUR,
+   tempoyu **Dengeli** olarak ayarla ve **Planı oluştur** düğmesine bas.
+4. Wayora seçtiğin durakları günlere sırayla dağıtır. İlk güne iki durak düşer.
+   Sıralama tutamacını sürükleyerek veya ok tuşlarıyla bu iki durağın yerini değiştir.
+5. **Harita** görünümüne geç, ikinci günü aç ve **Rotalarım** üzerinden kayıtlı planı tekrar görüntüle.
 
-Yerel veritabanını sıfırlamadan tekrar denemek için yeni bir e-posta ile kayıt olabilirsin.
+**Otomatik planı denemek için** ana sayfadan şehri seçip **Planı başlat** düğmesine bas.
+Durak seçmeden ilerlediğinde Wayora planı yapılandırılan sağlayıcıyla üretir.
+Harici model kullanılamazsa yerel planlayıcı devreye girer.
 
 ### Yol Arkadaşları demo verisi
 
@@ -331,8 +336,8 @@ npm run demo:seed -w api
 - **Auth:** JWT, HttpOnly cookie; token tarayıcıda localStorage'a yazılmaz.
 - **Harita:** Mapbox GL (`VITE_MAPBOX_TOKEN` varsa) — Standard stil, 3B bina, uydu ve karanlık
   seçenekleri; token veya WebGL yoksa OpenStreetMap bağlantılı okunur yedek gösterilir.
-- **Canlı keşif:** Ticketmaster Discovery ve Duffel test token'ı opsiyonel; anahtar yoksa
-  uygulama offline çalışır ve sahte veri üretmez.
+- **Canlı keşif** — Ticketmaster ve Duffel anahtarları isteğe bağlıdır. Rota ekranı,
+  yapılandırılmamış sağlayıcıların içeriğini “Örnek veri” etiketiyle gösterir.
 - **Tasarım:** saf CSS + merkezi tokenlar; Tailwind/UI kit yok.
 - **AI:** offline varsayılan; Gemini/OpenAI/DeepSeek adaptörleri opsiyonel.
 
@@ -428,6 +433,9 @@ web/src/
 | `GET` / `PATCH` / `DELETE` | `/api/trips/:id` | Rota detayı / güncelle / sil |
 | `POST` | `/api/trips/:id/generate` | Offline/LLM plan üret |
 | `POST` | `/api/trips/:id/experiences` | Seçilen katalog deneyimlerini rotaya aktar |
+| `GET` | `/api/trips/:tripId/weather` | Gezi duraklarının saatlik hava tahminlerini getir |
+| `GET` | `/api/trips/:id/calendar.ics` | Oturumdaki kullanıcıya ait geziyi iCalendar dosyası olarak indir |
+| `POST` | `/api/agent/chat` | Giriş yapan kullanıcının mesajını Wayora Agent'a ilet |
 | `POST` | `/api/trips/:tripId/days/:dayId/activities` | Güne aktivite ekle |
 | `PATCH` / `DELETE` | `/api/activities/:id` | Aktiviteyi güncelle / sil |
 | `GET` | `/api/cities` | 14 şehir özeti |
@@ -471,7 +479,8 @@ bellekte cache'lenir; keşif endpoint'leri IP başına saatte 120 istekle sını
 ### Rate limit
 
 - Giriş/kayıt: 15 dakikada 30 başarısız deneme.
-- AI plan üretimi: kullanıcı başına `AI_DAILY_LIMIT` (varsayılan 10).
+- Otomatik plan üretiminde IP başına günlük sınırı `AI_DAILY_LIMIT` belirler (varsayılan 10).
+- Wayora Agent ve hava durumu için IP başına saatte ayrı ayrı 60 istek hakkı vardır.
 - Test ortamında rate limit devre dışıdır.
 
 ## Veri modeli
@@ -597,17 +606,19 @@ npm test
 npm run build
 ```
 
-Son doğrulanan sonuçlar:
+[`de9cbcb` sürümündeki CI çalışmasında](https://github.com/mehmeteminakkaya/wayora/actions/runs/49395494347)
+**233 testin tamamı geçti.** Daha yeni sürümleri [GitHub Actions](https://github.com/mehmeteminakkaya/wayora/actions/workflows/ci.yml)
+üzerinden kontrol edebilirsin.
 
 | Kontrol | Sonuç |
 | :--- | ---: |
-| API testleri | 61 / 61 |
-| Web testleri | 4 / 4 |
-| Toplam Vitest | 65 / 65 |
+| API testleri | 180 / 180 |
+| Web testleri | 53 / 53 |
+| Toplam Vitest | **233 / 233** |
 | Lint | geçti |
 | Typecheck | geçti |
 | Production build | geçti |
-| `npm audit` | temiz |
+| `npm audit --omit=dev --audit-level=high` | geçti |
 
 ### Tarayıcı E2E
 
@@ -666,7 +677,7 @@ Bu sürümde bilinçli olarak kapsam dışında bırakılanlar:
 - Canlı trafik, toplu taşıma ve rota geometrisi çizimi; harita katalog koordinatlarını
   marker olarak gösterir, yol tarifi üretmez.
 - PWA ve çevrimdışı harita.
-- Hava durumu 16 günlük tahmin ufkuyla sınırlıdır; daha uzak tarihler "bilinmiyor" gösterilir.
+- Open-Meteo tahminleri en fazla 16 günü kapsar. API daha uzak tarihler için `unknown` döndürür.
 - Fiziksel iOS/Android cihaz testi.
 - Her deneyim için tekil lisanslı fotoğraf; bazı küçük görseller kategori temsilidir.
 
@@ -682,7 +693,8 @@ Bu maddeler tamamlanmış gibi gösterilmez; arayüz gerekli yerlerde fallback v
 - [ ] PWA ve çevrimdışı rota görüntüleme.
 - [x] Bulut deploy ve üretim veritabanı (Vercel + Neon PostgreSQL).
 - [x] Durak bazlı hava durumu ve risk uyarıları (Open-Meteo).
-- [x] Rotayı takvim dosyası (`.ics`) olarak indirme.
+- [x] Rotayı API üzerinden takvim dosyası (`.ics`) olarak indirme.
+- [ ] Rota detayına takvim indirme düğmesi ekleme.
 - [ ] Fiziksel cihaz ve gerçek kullanıcı testi.
 
 ## Dokümanlar
@@ -691,6 +703,8 @@ Bu maddeler tamamlanmış gibi gösterilmez; arayüz gerekli yerlerde fallback v
 | :--- | :--- |
 | Ürün kapsamı | [`docs/PROJECT_OVERVIEW.md`](docs/PROJECT_OVERVIEW.md), [`docs/specs/001-mvp/spec.md`](docs/specs/001-mvp/spec.md) |
 | Canlı keşif kapsamı | [`docs/specs/002-live-discovery/spec.md`](docs/specs/002-live-discovery/spec.md) |
+| Hava durumu | [Durak bazlı tahmin ve risk uyarıları](docs/specs/004-weather-integration/spec.md) |
+| Takvim aktarımı | [iCalendar dosyası ve kapsamı](docs/tasks/sprint-3/W-36-T-1.md) |
 | Mimari | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
 | Şehir kataloğu | [`docs/CITY_CATALOG.md`](docs/CITY_CATALOG.md) |
 | Tasarım | [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md), [`docs/DESIGN_V2.md`](docs/DESIGN_V2.md) |

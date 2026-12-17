@@ -6,6 +6,7 @@
 
 ## Decided
 
+- Demo akışında elle seçilen durakların günlere dağıtılması ve otomatik plan üretimi ayrı anlatılıyor.
 - Ürün V2 görsel dili ve mobil öncelikli düzen korunuyor.
 - AI sağlayıcısı DeepSeek; anahtar yoksa offline plan fallback'i çalışır.
 - Yol Arkadaşları ayrı `003-hitchhiker-match` spec'inde; ev sahipliği yalnızca niyet bilgisi.
@@ -30,7 +31,9 @@
   sheet ve 56 px ikon FAB. Mobilde alt menü/FAB artık Çıkış yap ve kart eylemlerini örtmüyor.
 - Keşfet/rota listeleri, harita yedeği ve deneyim fiyat kartı mobilde yeniden hizalandı.
 - Rota bazlı kod bölme: ana JS paketi 2,28 MB → 247 kB (gzip 78 kB); harita ayrı yükleniyor.
-- 12 sayfa mobil + masaüstü axe (WCAG 2.1 AA) taraması temiz; toplam 89 otomatik test.
+- 12 sayfa mobil + masaüstü axe (WCAG 2.1 AA) taraması temiz.
+- README'deki test tablosu [CI çalışmasına](https://github.com/mehmeteminakkaya/wayora/actions/runs/49395494347)
+  bağlandı. Aynı sürümde 180 API ve 53 web testi yerelde de geçti.
 - Wayora Agent araç çağırma: katalog arama, site içi yönlendirme, Ticketmaster etkinlikleri ve
   Duffel uçuş fikri. Uçuş test modu hem araç sonucunda hem yanıtta açıkça etiketlenir.
 - Agent maliyet koruması: 20 mesaj / 8.000 karakter bağlam sınırı, saatte 60 istek ve
@@ -40,6 +43,7 @@
 
 ## Next
 
+- Takvim indirme düğmesini web arayüzüne ekleyince README'deki API kullanım notunu güncelle.
 - Bildirim/e-posta ve gerçek zamanlı sohbet.
 - AI üretiminde adım adım ilerleme ve tahmini süre.
 - Gerçek kullanıcı doğrulaması, moderasyon kuyruğu ve rapor SLA’sı.

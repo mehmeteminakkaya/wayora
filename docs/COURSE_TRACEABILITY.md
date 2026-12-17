@@ -77,7 +77,7 @@ kavramlarının Wayora ürününe entegrasyonu izlenir.
 | :--- | :--- | :--- |
 | Skills | ✅ | `wayora-feature`, `wayora-review`, `wayora-security`. |
 | Rules ve AGENTS.md hiyerarşisi | ✅ | Kök + `api/` + `web/` + `api/src/services/` AGENTS. |
-| Hook'lar / guardrails | ✅/◐ | Pre-commit, CI, CodeQL, Semgrep, gitleaks var; agent event hook'ları yok. |
+| Hook'lar / guardrails | ✅ | `.githooks/pre-commit`, CI (CodeQL, Semgrep, gitleaks) ve agent event hook'ları: `.agents/hooks/post-edit.mjs` (edit sonrası lint), `stop-test.mjs` (tur sonrası test); `.claude/settings.json` ile bağlı. |
 | Guide vs enforce ayrımı | ✅ | `docs/AI_REVIEW.md` + test/CI/hook'lar. |
 | Subagent pattern'leri (planner/reviewer/verifier) | ✅ | `.agents/subagents/` (explorer, planner, implementer, critic, verifier); her kartta girdi, kısıt, çıktı ve durma koşulu. |
 | MCP configuration | ✅ | `.mcp.json`, Wayora Context. |
@@ -89,15 +89,15 @@ kavramlarının Wayora ürününe entegrasyonu izlenir.
 
 ## Gerçek boşluklar
 
-1. **Agent event hook'ları** (edit sonrası lint, turn sonrası test) yok; pre-commit/CI var.
-2. **Context rot / Lost in the Middle / curse of instructions** prensipleri uygulanıyor
+1. **Context rot / Lost in the Middle / curse of instructions** prensipleri uygulanıyor
    ama ölçüm ve otomatik bağlam sıkıştırma yok.
-3. **Spec-as-source ve SDD framework adaptasyonu** bilinçli kapsam dışı.
-4. **Ders reading'lerinin özetleri** (SWE-agent, AGENTS.md evaluation, Guardrails Beat Guidance)
+2. **Spec-as-source ve SDD framework adaptasyonu** bilinçli kapsam dışı.
+3. **Ders reading'lerinin özetleri** (SWE-agent, AGENTS.md evaluation, Guardrails Beat Guidance)
    repoda ayrı bir “reading notes” dosyası değil.
-5. **Cloud agent** ve **ACI** dersin ileri konuları; ürün deployment'ı bunları gerektirmiyor.
+4. **Cloud agent** ve **ACI** dersin ileri konuları; ürün deployment'ı bunları gerektirmiyor.
 
-> Subagent config boşluğu 18 Ara 2026'da kapandı: `.agents/subagents/`.
+> 18 Ara 2026'da kapananlar: `.agents/subagents/` (subagent config) ve `.agents/hooks/` +
+> `.claude/settings.json` (agent event hook'ları).
 
 ## Bu turda eklenen kapatma adımları
 
@@ -181,7 +181,6 @@ ders repo `6960cbc`). Gösterge yukarıdakiyle aynı.
    `api/.env` ve anahtar yok).
 3. **Week 6:** Sentry benzeri hata izleme + alarm; CodeRabbit uygulamasının depoda
    aktifleştirilmesi; PR bazında insan-vs-AI review kaydı; feature flag/canary.
-4. **Week 5/4:** agent event hook'ları (edit sonrası lint, turn sonrası test) — pre-commit/CI var.
 
 ## Kapatma turu · 18 Ara 2026
 
@@ -197,6 +196,10 @@ Slaytlardaki eksik kalan konular koda/dokümana bağlandı:
   değişiklik yok (çıkış 2), geçersiz `--max` (çıkış 2); `main` üzerinde çalışmayı reddeder.
 - **Week 6 operasyon:** `docs/OPERATIONS.md` (ortamlar, yayın akışı, rollback + veri güvenliği,
   runtime sinyalleri, SLO/error budget, incident runbook, insan kapısı, açık kalanlar).
+- **Week 4/5 agent hook'ları:** `.agents/hooks/post-edit.mjs` (düzenlenen kod dosyasına göre
+  `api`/`web` lint'i) ve `stop-test.mjs` (kod değişikliği varsa `npm test`; kırmızıysa çıkış 2);
+  `.claude/settings.json` PostToolUse + Stop ile bağlar. Elle doğrulandı: api/web lint yolu (0),
+  md atlama (0), temiz ağaçta stop-test hızlı çıkış (0).
 - **CodeRabbit kontrolü:** `.coderabbit.yaml` dolu; ancak depo PR'larında (gh ile kontrol)
   kayıtlı CodeRabbit yorumu yok → LLM-based review ◐ olarak düzeltildi.
 - **Test ve audit:** 254 test (web 55 + api 199), lint/typecheck/build temiz; `npm audit` 0 açık.

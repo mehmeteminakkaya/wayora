@@ -64,6 +64,8 @@
 - Week 6 operasyon: `docs/OPERATIONS.md` (deploy akışı, rollback + veri güvenliği, runtime
   sinyalleri, SLO/error budget, incident runbook, insan kapısı). CodeRabbit PR yorumu
   olmadığı için LLM-based review ◐ olarak düzeltildi.
+- Agent event hook'ları: `.agents/hooks/post-edit.mjs` (edit sonrası lint) ve
+  `stop-test.mjs` (tur sonrası test); `.claude/settings.json` PostToolUse + Stop ile bağlı.
 
 ## Next
 
@@ -72,7 +74,7 @@
 - Week 7: canlı LLM ile prompt injection kırmızı takım denemesi (anahtar gerektirir).
 - Week 6: Sentry benzeri hata izleme + alarm; CodeRabbit uygulamasını depoda aktifleştir;
   feature flag/canary; PR bazında insan-vs-AI review kaydı.
-- Week 5/4: agent event hook'ları (edit sonrası lint, turn sonrası test); reading notları.
+- Week 4: reading notları (Lost in the Middle vb.); context rot ölçümü.
 
 - Bildirim/e-posta ve gerçek zamanlı sohbet.
 - AI üretiminde adım adım ilerleme ve tahmini süre.

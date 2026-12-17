@@ -15,6 +15,9 @@ Amaç: her oturumda aynı talimatları yeniden yazmak yerine, kanıtlanmış bir
 │   ├── implementer.md      # L2: kendi worktree'sinde kod + test
 │   ├── critic.md           # L0: bağımsız review
 │   └── verifier.md         # L0: lint/typecheck/test/build/audit kanıtı
+├── hooks/                  # agent event hook'ları (.claude/settings.json ile bağlı)
+│   ├── post-edit.mjs       # edit sonrası ilgili workspace lint
+│   └── stop-test.mjs       # tur sonrası kod değişikliği varsa npm test
 └── README.md
 ```
 
@@ -34,5 +37,7 @@ Amaç: her oturumda aynı talimatları yeniden yazmak yerine, kanıtlanmış bir
 - Güvenlik/LLM değişikliği: **wayora-security**
 - Alt görev (subagent) rolü: `subagents/` içindeki ilgili kartı ayrı bir oturuma/subagent'a prompt olarak ver
   (planner → implementer → critic → verifier). Aynı oturumda generator ve critic çalıştırma.
+- Otomatik lint/test kapısı: `hooks/` script'leri (Claude Code `.claude/settings.json` ile otomatik;
+  diğer araçlar için `.agents/hooks/README.md`).
 
 Skill'ler kısa tutulur; ayrıntılı ürün kuralları `AGENTS.md` ve `docs/specs/` içindedir.

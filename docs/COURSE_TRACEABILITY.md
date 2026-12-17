@@ -1,8 +1,8 @@
 # Ders Konseptleri · Week 1-10 İzlenebilirlik
 
 Kaynak: `scottyUX/Software-engineering-in-the-age-of-ai` (ders repo'su; yalnızca okundu).
-Son doğrulama: 17 Ara 2026, ders repo commit `6960cbc` (Week 7 Security ↔ Week 8 Orchestration
-sırası ve Week 8 slaytları dahil). Kapsam: Week 1-10 dersleri ve midterm study guide'daki kavramlar.
+Son doğrulama: 17 Ara 2026, kapatma turu: 18 Ara 2026; ders repo commit `6960cbc` (Week 7
+Security ↔ Week 8 Orchestration sırası ve Week 8 slaytları dahil). Kapsam: Week 1-10 dersleri ve midterm study guide'daki kavramlar.
 Dersin ayrı starter repolardaki lab ödevleri bu belgenin kapsamı dışındadır; burada ders
 kavramlarının Wayora ürününe entegrasyonu izlenir.
 
@@ -53,7 +53,7 @@ kavramlarının Wayora ürününe entegrasyonu izlenir.
 | Agentic loop / ReAct | ◐ | Orchestration generator-critic döngüsü var; ReAct çıktı izi yok. |
 | Context reduction (clip/dedupe/summarize) | ◐ | Skill/context disiplini var; otomatik compaction aracı yok. |
 | Session memory / transcript / working memory | ◐ | `docs/CONTEXT.md` oturum yönetimi; `PROGRESS.md` handoff eklendi. |
-| Subagent delegation | ◐ | `ORCHESTRATION.md` pattern'leri var; somut subagent config dosyası yok. |
+| Subagent delegation | ✅ | `.agents/subagents/` rol kartları (explorer, planner, implementer, critic, verifier) + `docs/ORCHESTRATION.md` §5. |
 | Test behaviour, not strings | ✅ | Servis testleri çıktı davranışını/fallback'i doğruluyor; snapshot-string testi yok. |
 
 ## Week 4 · Advanced Context Management
@@ -79,7 +79,7 @@ kavramlarının Wayora ürününe entegrasyonu izlenir.
 | Rules ve AGENTS.md hiyerarşisi | ✅ | Kök + `api/` + `web/` + `api/src/services/` AGENTS. |
 | Hook'lar / guardrails | ✅/◐ | Pre-commit, CI, CodeQL, Semgrep, gitleaks var; agent event hook'ları yok. |
 | Guide vs enforce ayrımı | ✅ | `docs/AI_REVIEW.md` + test/CI/hook'lar. |
-| Subagent pattern'leri (planner/reviewer/verifier) | ◐ | `ORCHESTRATION.md` roller; somut agent config dosyaları yok. |
+| Subagent pattern'leri (planner/reviewer/verifier) | ✅ | `.agents/subagents/` (explorer, planner, implementer, critic, verifier); her kartta girdi, kısıt, çıktı ve durma koşulu. |
 | MCP configuration | ✅ | `.mcp.json`, Wayora Context. |
 | ACI / SWE-agent interface lessons | ◐ | Tool/route/CLI tasarımı var; ACI ilkeleri ayrı yazılı değil. |
 | Cloud agents | — | Deployment GitHub/Vercel; cloud agent runtime yok. |
@@ -89,14 +89,15 @@ kavramlarının Wayora ürününe entegrasyonu izlenir.
 
 ## Gerçek boşluklar
 
-1. **Subagent config'leri** dokümante edildi ama `.agents/subagents/*.md` gibi somut dosyalar yok.
-2. **Agent event hook'ları** (edit sonrası lint, turn sonrası test) yok; pre-commit/CI var.
-3. **Context rot / Lost in the Middle / curse of instructions** prensipleri uygulanıyor
+1. **Agent event hook'ları** (edit sonrası lint, turn sonrası test) yok; pre-commit/CI var.
+2. **Context rot / Lost in the Middle / curse of instructions** prensipleri uygulanıyor
    ama ölçüm ve otomatik bağlam sıkıştırma yok.
-4. **Spec-as-source ve SDD framework adaptasyonu** bilinçli kapsam dışı.
-5. **Ders reading'lerinin özetleri** (SWE-agent, AGENTS.md evaluation, Guardrails Beat Guidance)
+3. **Spec-as-source ve SDD framework adaptasyonu** bilinçli kapsam dışı.
+4. **Ders reading'lerinin özetleri** (SWE-agent, AGENTS.md evaluation, Guardrails Beat Guidance)
    repoda ayrı bir “reading notes” dosyası değil.
-6. **Cloud agent** ve **ACI** dersin ileri konuları; ürün deployment'ı bunları gerektirmiyor.
+5. **Cloud agent** ve **ACI** dersin ileri konuları; ürün deployment'ı bunları gerektirmiyor.
+
+> Subagent config boşluğu 18 Ara 2026'da kapandı: `.agents/subagents/`.
 
 ## Bu turda eklenen kapatma adımları
 
@@ -120,28 +121,28 @@ kavramlarının Wayora ürününe entegrasyonu izlenir.
 
 # Ders Konseptleri · Week 6-10 İzlenebilirlik
 
-Kaynak: ders reposundaki `lectures/06…10` ve `assignments/06…10` (11 Ara 2026 itibarıyla).
-Gösterge yukarıdakiyle aynı.
+Kaynak: ders reposundaki `lectures/06…10` ve `assignments/06…10` (17-18 Ara 2026 doğrulaması;
+ders repo `6960cbc`). Gösterge yukarıdakiyle aynı.
 
 ## Week 6 · Agentic Code Review and Testing
 
 | Konsept | Durum | Kanıt / not |
 | :--- | :--- | :--- |
 | Deterministic guardrails (lint/test build'i kırar) | ✅ | `.github/workflows/ci.yml`: lint, typecheck, test, build, `npm audit`; `.githooks/pre-commit`. |
-| LLM-based review | ✅ | `.coderabbit.yaml`, `.agents/skills/wayora-review` (ACCEPT / REVISE). |
-| Human-vs-AI review karşılaştırması | ◐ | `docs/AI_REVIEW.md` süreci var; PR bazında "benim yorumum vs AI yorumu" tablosu yok. |
-| Safe deployment (preview, rollback, kademeli yayın) | ◐ | Vercel preview/instant rollback platformda var ama süreç olarak dokümante değil. |
-| Runtime safety / monitoring agents | ◐ | `/api/health`, rate limit, LLM zaman aşımı + offline fallback ve `event=llm_call` JSON logu var; hata izleme (Sentry vb.) ve alarm yok, log'lar `console.*` üzerinden. |
+| LLM-based review | ◐ | `.coderabbit.yaml` path talimatları ve `.agents/skills/wayora-review` (ACCEPT / REVISE) hazır; ancak depo PR'larında kayıtlı CodeRabbit yorumu yok (17 Ara kontrolü — app kurulu/aktif değil). |
+| Human-vs-AI review karşılaştırması | ◐ | `docs/AI_REVIEW.md` rubriği ve genel tablo var; PR bazında "benim yorumum vs AI yorumu" kaydı yok (PR'larda AI review yorumu yok). |
+| Safe deployment (preview, rollback, kademeli yayın) | ◐ | `docs/OPERATIONS.md`: Vercel preview → merge → prod akışı, instant rollback, migration/veri güvenliği, `LLM_PROVIDER=offline` kill-switch; feature flag/canary henüz yok. |
+| Runtime safety / monitoring agents | ◐ | `docs/OPERATIONS.md`: SLO/error budget, incident runbook, `/api/health`, rate limit, LLM zaman aşımı + offline fallback, `event=llm_call` JSON logu; Sentry benzeri hata izleme ve alarm yok. |
 
 ## Week 7 · Security in the Age of AI
 
 | Konsept | Durum | Kanıt / not |
 | :--- | :--- | :--- |
 | SAST | ✅ | `semgrep.yml`, `codeql.yml` workflow'ları. |
-| SCA / bağımlılık | ✅ | `dependabot.yml`, CI `npm audit`, `.npmrc` `min-release-age=7` (ör. effect GHSA-7589-6fvf-x4pw düzeltmesi). |
+| SCA / bağımlılık | ✅ | `dependabot.yml`, CI `npm audit`, `.npmrc` `min-release-age=7`, `npm audit fix` (vite 8.4.2, semver 7.8.6). |
 | Secret leak | ✅ | `secret-scan.yml` + `.gitleaks.toml`; `.env` gitignore'da. |
-| Prompt injection azaltımı | ✅ | `itinerary.ts` `<untrusted_user_notes>` / `<untrusted_web_research>` sınırlayıcıları, zod ile çıktı doğrulama, aday dışı yer kimliklerinin atılması; agent sistem promptu araç sonuçlarını güvenilmez sayar. |
-| Injection'ın gösterilmesi + engellendiğinin kanıtı | ◐ | Itinerary testinde sınırlayıcı kontrolü var; agent sohbeti için "ignore the above" saldırı testi yok. |
+| Prompt injection azaltımı | ✅ | `itinerary.ts` `<untrusted_user_notes>` / `<untrusted_web_research>`; `agent.ts` `wrapUntrustedToolResult` ile `<untrusted_tool_result>` bloğu (`<`/`>` kaçırılır), `MAX_TOOL_CALLS_PER_STEP=4`, bilinmeyen araç reddi, `https://` dışı bilet URL'i reddi; zod doğrulama + aday filtresi. |
+| Injection'ın gösterilmesi + engellendiğinin kanıtı | ✅ | `agent.test.ts` "prompt injection savunması": araç sonucu enjeksiyonu kapanış etiketi taklit edemez, kullanıcı mesajı system rolüne yükselmez, tek adımda en fazla 4 çağrı, bilinmeyen araç çalışmaz, `javascript:` URL eyleme dönüşmez. Not: canlı LLM'e karşı kırmızı takım denemesi anahtar gerektirir. |
 | Agent-assisted triage | ✅ | `.agents/skills/wayora-security`. |
 
 ## Week 8 · Agent Orchestration
@@ -150,9 +151,9 @@ Gösterge yukarıdakiyle aynı.
 | :--- | :--- | :--- |
 | Generator-critic loop | ✅ | `docs/ORCHESTRATION.md`, `wayora-feature` + `wayora-review` skill'leri. |
 | Paralel agent'lar + worktree izolasyonu | ✅ | `scripts/new-worktree.mjs`, `task/W-35-T-1` ve `task/W-36-T-1` paralel dalları. |
-| Goal pattern | ◐ | Task spec'lerinde kabul kriterleri hedef görevi görüyor; desen adıyla dokümante değil. |
-| Ralph loop | — | Repoda karşılığı yok. |
-| Subagent pattern | ◐ | Rolleri tarif ediliyor; somut subagent tanım dosyası yok (Week 5'teki boşlukla aynı). |
+| Goal pattern | ✅ | `docs/ORCHESTRATION.md` §7: hedef + çalıştırılabilir done check + tur bütçesi + durdurma kuralı. |
+| Ralph loop | ✅ | `scripts/goal-loop.mjs` + `docs/ORCHESTRATION.md` §8: aynı prompt stdin'den, dışsal check sinyali, `main`'de red, en fazla 10 tur, no-progress durdurması. |
+| Subagent pattern | ✅ | `.agents/subagents/`: explorer, planner, implementer, critic, verifier rol kartları (girdi, kısıt, çıktı, durma koşulu); `.agents/README.md` ve ORCHESTRATION rollerine bağlı. |
 | Autonomy seviyeleri | ✅ | `docs/AI_NATIVE_TEAM.md` L0-L4. |
 
 ## Week 9 · Software Factory
@@ -172,13 +173,33 @@ Gösterge yukarıdakiyle aynı.
 | Tek politika noktası (gateway) | ✅ | Yönlendirme, fallback, token/maliyet ve `event=llm_call` logu tek modülde; LiteLLM yerine kendi ince katmanımız. |
 | Maliyet/latency ölçümü ve politika | ◐ | `meta.usage/costUsd/attempts`, `npm run llm:bench -w api` tablosu ve `docs/AI_NATIVE_TEAM.md` politikası hazır; **gerçek anahtarla 10+10 ölçüm henüz çalıştırılmadı.** |
 
-## Week 6-10 gerçek boşlukları (öncelik sırasıyla)
+## Week 6-10 kalan boşluklar (18 Ara 2026 sonrası)
 
-1. **Week 10:** routing, fallback ve ölçüm altyapısı tamam; kalan iş gerçek anahtarla
-   `npm run llm:bench -w api` çalıştırıp sonucu `docs/audit/llm-benchmark.md`'ye eklemek.
-2. **Week 7:** agent sohbeti için prompt injection saldırı + engelleme testi.
-3. **Week 6:** yapılandırılmış log / hata izleme; deploy ve rollback adımlarının yazılması.
-4. **Week 8:** goal pattern ve Ralph loop'un repoda örneklenmesi.
+1. **Week 10:** gerçek anahtarla `npm run llm:bench -w api` çalıştırıp sonucu
+   `docs/audit/llm-benchmark.md`'ye eklemek.
+2. **Week 7:** canlı LLM'e karşı kırmızı takım denemesi (deterministik savunma ve testler tamam;
+   `api/.env` ve anahtar yok).
+3. **Week 6:** Sentry benzeri hata izleme + alarm; CodeRabbit uygulamasının depoda
+   aktifleştirilmesi; PR bazında insan-vs-AI review kaydı; feature flag/canary.
+4. **Week 5/4:** agent event hook'ları (edit sonrası lint, turn sonrası test) — pre-commit/CI var.
+
+## Kapatma turu · 18 Ara 2026
+
+Slaytlardaki eksik kalan konular koda/dokümana bağlandı:
+
+- **Week 7 prompt injection:** `agent.ts` araç sonuçlarını `wrapUntrustedToolResult` ile
+  `<untrusted_tool_result>` bloğuna alır, `<`/`>` kaçırılır; tek adımda en fazla 4 araç çağrısı
+  işlenir, bilinmeyen araç çalışmaz. `agent.test.ts` altında 5 yeni savunma testi; AGENTS.md
+  kuralı güncellendi. Canlı LLM ile saldırı denemesi anahtar gerektirdiği için açık.
+- **Week 8 orchestration:** `.agents/subagents/` (explorer, planner, implementer, critic,
+  verifier) rol kartları; `docs/ORCHESTRATION.md` §5 rol eşlemesi, §7 goal pattern, §8 sınırlı
+  Ralph loop. `scripts/goal-loop.mjs` elle 3 senaryoyla doğrulandı: 2. turda check yeşili (çıkış 0),
+  değişiklik yok (çıkış 2), geçersiz `--max` (çıkış 2); `main` üzerinde çalışmayı reddeder.
+- **Week 6 operasyon:** `docs/OPERATIONS.md` (ortamlar, yayın akışı, rollback + veri güvenliği,
+  runtime sinyalleri, SLO/error budget, incident runbook, insan kapısı, açık kalanlar).
+- **CodeRabbit kontrolü:** `.coderabbit.yaml` dolu; ancak depo PR'larında (gh ile kontrol)
+  kayıtlı CodeRabbit yorumu yok → LLM-based review ◐ olarak düzeltildi.
+- **Test ve audit:** 254 test (web 55 + api 199), lint/typecheck/build temiz; `npm audit` 0 açık.
 
 ## Doğrulama turu · 17 Ara 2026
 
@@ -203,6 +224,6 @@ iddialar dokümana değil koda karşı kontrol edildi:
 - **Test ve audit:** 249 test (web 55 + api 194), lint/typecheck/build temiz;
   `npm audit` 0 açık (vite 8.4.2, semver 7.8.6).
 
-Hâlâ açık olanlar: yukarıdaki Week 6-10 listesi, Week 1-5 "Gerçek boşluklar" listesi,
-subagent config dosyaları, agent event hook'ları, reading notları ve per-PR insan-vs-AI
-review karşılaştırması.
+17 Ara itibarıyla açık olanlar: yukarıdaki Week 6-10 listesi, Week 1-5 "Gerçek boşluklar"
+listesi, subagent config dosyaları, agent event hook'ları, reading notları ve per-PR
+insan-vs-AI review karşılaştırması. (18 Ara kapatma turu için aşağıya bakın.)

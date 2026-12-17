@@ -55,12 +55,24 @@
 - `COURSE_TRACEABILITY.md` 17 Ara doğrulama turu: ders repo `6960cbc` (Week 7/8 sırası,
   Week 8 slaytları), iddialar koda karşı kontrol edildi; test sayısı 249, açık boşluklar
   listelendi.
+- Week 7 agent prompt injection savunması: araç sonuçları `<untrusted_tool_result>` bloğunda
+  (`<`/`>` kaçırılır), `MAX_TOOL_CALLS_PER_STEP=4`, bilinmeyen araç reddi; `agent.test.ts`
+  altında 5 savunma testi (254 test toplam). Canlı LLM ile kırmızı takım denemesi anahtar bekliyor.
+- Week 8 orchestration: `.agents/subagents/` rol kartları (explorer, planner, implementer,
+  critic, verifier), `docs/ORCHESTRATION.md` §7 goal pattern + §8 sınırlı Ralph loop,
+  `scripts/goal-loop.mjs` (main'de red, en fazla 10 tur, no-progress durdurması; elle doğrulandı).
+- Week 6 operasyon: `docs/OPERATIONS.md` (deploy akışı, rollback + veri güvenliği, runtime
+  sinyalleri, SLO/error budget, incident runbook, insan kapısı). CodeRabbit PR yorumu
+  olmadığı için LLM-based review ◐ olarak düzeltildi.
 
 ## Next
 
 - Takvim indirme düğmesini web arayüzüne ekleyince README'deki API kullanım notunu güncelle.
 - Week 10: gerçek anahtarla `npm run llm:bench -w api` çalıştır, sonucu `docs/audit/llm-benchmark.md`'ye ekle.
-- Week 7: agent sohbeti için prompt injection saldırı/engelleme testi.
+- Week 7: canlı LLM ile prompt injection kırmızı takım denemesi (anahtar gerektirir).
+- Week 6: Sentry benzeri hata izleme + alarm; CodeRabbit uygulamasını depoda aktifleştir;
+  feature flag/canary; PR bazında insan-vs-AI review kaydı.
+- Week 5/4: agent event hook'ları (edit sonrası lint, turn sonrası test); reading notları.
 
 - Bildirim/e-posta ve gerçek zamanlı sohbet.
 - AI üretiminde adım adım ilerleme ve tahmini süre.

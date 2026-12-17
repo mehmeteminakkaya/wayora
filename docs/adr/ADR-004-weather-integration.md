@@ -4,7 +4,7 @@
 - Tarih: 2026-12-08
 - Kapsam: Gezi detayında saatli aktivitelerin hava bilgisi ve risk uyarısı
 - Uygulama belgeleri: `../specs/004-weather-integration/spec.md`, `plan.md`, `tasks.md`
-- Akış: [Weather Integration Workflow](../WEATHER_INTEGRATION_WORKFLOW.md)
+- Akış: [Weather Integration Workflow](../engineering/WEATHER_INTEGRATION_WORKFLOW.md)
 
 ## Bağlam
 

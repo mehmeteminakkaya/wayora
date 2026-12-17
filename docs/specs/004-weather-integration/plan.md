@@ -1,6 +1,6 @@
 # 004 · Aktivite konumuna göre saatlik hava teknik planı
 
-> Durum: Uygulandı · [ADR-004](../../adr/ADR-004-weather-integration.md) · [Spec](spec.md) · [Görevler](tasks.md) · [Workflow](../../WEATHER_INTEGRATION_WORKFLOW.md)
+> Durum: Uygulandı · [ADR-004](../../adr/ADR-004-weather-integration.md) · [Spec](spec.md) · [Görevler](tasks.md) · [Workflow](../../engineering/WEATHER_INTEGRATION_WORKFLOW.md)
 
 ## Mimari akış
 

@@ -6,7 +6,7 @@ tool-agnostiktir; Claude Code'da proje ayarıyla otomatik çalışır.
 | Hook | Ne zaman | Ne yapar | Hata davranışı |
 | :--- | :--- | :--- | :--- |
 | `post-edit.mjs` | Kod dosyası düzenlendikten sonra (`Edit`/`Write`) | `api/` veya `web/` altındaysa ilgili workspace lint'ini çalıştırır | Çıkış 2 + stderr özeti (agent'a geri beslenir) |
-| `stop-test.mjs` | Agent turu bitirmek üzereyken (`Stop`) | `api/`, `web/`, `scripts/`, `package*.json` altında değişiklik varsa `npm test` çalıştırır; yoksa hemen çıkar | Çıkış 2 + stderr özeti (durdurmayı engeller) |
+| `stop-test.mjs` | Agent turu bitirmek üzereyken (`Stop`) | `api/`, `web/`, `scripts/`, `package*.json` altında değişiklik varsa api ve web Vitest paketlerini (`vitest run`) çalıştırır; yoksa hemen çıkar | Çıkış 2 + stderr özeti (durdurmayı engeller) |
 
 ## Bağlantı
 

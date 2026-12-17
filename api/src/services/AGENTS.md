@@ -33,5 +33,5 @@ Bu dosya yalnızca `api/src/services/**` altında geçerlidir.
 - Plan üretimi `modelChain` sırasıyla dener (SMART → FAST → offline); zincire model ekleme.
 - Her model çağrısı `recordLlmCall` ile kaydedilir (başarılı ve başarısız). Yeni sağlayıcı
   eklerken `extractUsage` ve `PRICES_PER_MILLION_USD` güncellenir.
-- Yeni görev eklerken maliyet/gecikme tradeoff'unu `docs/AI_NATIVE_TEAM.md`'ye yaz.
+- Yeni görev eklerken maliyet/gecikme tradeoff'unu `docs/agentic/AI_NATIVE_TEAM.md`'ye yaz.
 - Test: ağ çağrısı yok; `fetch` stub'lanır. En az bir başarı, bir fallback testi bulunmalı.

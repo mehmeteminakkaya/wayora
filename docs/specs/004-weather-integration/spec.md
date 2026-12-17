@@ -1,6 +1,6 @@
 # 004 · Aktivite konumuna göre saatlik hava
 
-> Durum: Uygulandı · Karar: [ADR-004](../../adr/ADR-004-weather-integration.md) · [Workflow](../../WEATHER_INTEGRATION_WORKFLOW.md)
+> Durum: Uygulandı · Karar: [ADR-004](../../adr/ADR-004-weather-integration.md) · [Workflow](../../engineering/WEATHER_INTEGRATION_WORKFLOW.md)
 
 ## Problem ve hedef
 

@@ -1,6 +1,6 @@
 # 004 · Aktivite konumuna göre saatlik hava görevleri
 
-> [ADR-004](../../adr/ADR-004-weather-integration.md) · [Spec](spec.md) · [Plan](plan.md) · [Workflow](../../WEATHER_INTEGRATION_WORKFLOW.md)
+> [ADR-004](../../adr/ADR-004-weather-integration.md) · [Spec](spec.md) · [Plan](plan.md) · [Workflow](../../engineering/WEATHER_INTEGRATION_WORKFLOW.md)
 >
 > `[x]` tamamlandı, `[ ]` açık. Bu liste güncel konum bazlı sistemi izler.
 

@@ -9,15 +9,17 @@ npm test            # Vitest (api + web)
 npm run build       # üretim derlemesi
 ```
 
-Son doğrulama (18 Kasım 2026):
+Son doğrulama (18 Aralık 2026):
 
 | Kontrol | Sonuç |
 | :--- | ---: |
-| API testleri | 79 / 79 (14 dosya) |
-| Web testleri | 10 / 10 (2 dosya) |
-| Toplam Vitest | 89 / 89 |
+| API testleri | 199 / 199 (22 dosya) |
+| Web testleri | 55 / 55 (4 dosya) |
+| Toplam Vitest | **254 / 254** |
 | Lint | geçti |
-| Web production build | geçti |
+| Typecheck | geçti |
+| Production build | geçti |
+| `npm audit --omit=dev --audit-level=high` | 0 açık |
 
 Aynı komutlar `.github/workflows/ci.yml` içinde her PR'da çalışır; güvenlik taramaları
 (CodeQL, Semgrep, gitleaks) ayrı iş akışlarındadır. Guide/enforce ayrımı için
@@ -61,7 +63,7 @@ Kanıtlar: [`docs/audit/`](../audit/).
 | `scripts/audit/` | UI/erişilebilirlik denetimleri ve ürün laboratuvarı simülasyonları |
 | `scripts/capture/` | Ekran görüntüsü üretimi |
 | `scripts/docs/` | Rapor, sunum ve görsel üreticileri (Python) |
-| `scripts/dev/` | Yerel geliştirme yardımcıları (db watchdog, worktree) |
+| `scripts/dev/` | Yerel geliştirme yardımcıları (db watchdog, worktree, `goal-loop.mjs`) |
 
 Script'ler repo kökünden çalıştırılır; raporlar `docs/audit/reports/`, görseller
 `docs/audit/screenshots/` altına yazılır.

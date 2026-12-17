@@ -1,6 +1,6 @@
 import request from 'supertest'
 import type { Response } from 'supertest'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../app.ts'
 import { loadConfig } from '../config.ts'
 import { signSession } from '../lib/jwt.ts'
@@ -27,7 +27,7 @@ function sessionFor(userId: string): string {
   return `${config.COOKIE_NAME}=${token}`
 }
 
-function appWithTripDb(options: { existingOrders?: number[] } = {}) {
+function appWithTripDb(options: Parameters<typeof createFakeTripDb>[0] = {}) {
   const fake = createFakeTripDb(options)
   const app = createApp({
     corsOrigin,
@@ -171,7 +171,7 @@ describe('geziye deneyim ekleme', () => {
       endTime: '11:00',
       estimatedCost: 35,
       place: {
-        googlePlaceId: 'catalog-paris-eiffel',
+        googlePlaceId: 'catalog:paris:eyfel',
         name: 'Eyfel Kulesi',
         address: 'Champ de Mars',
         rating: 4.7,
@@ -194,6 +194,88 @@ describe('geziye deneyim ekleme', () => {
     expect(res.body.trip.days[1].activities.map((activity: { title: string }) => activity.title)).toEqual([
       'Eyfel Kulesi',
     ])
+  })
+
+  it('katalog koordinatını Place kaydına yazar; (0, 0) üretmez', async () => {
+    const { app } = appWithTripDb()
+    const res = await request(app)
+      .post(`/api/trips/${TRIP_ID}/experiences`)
+      .set('Cookie', sessionFor(TRIP_OWNER_ID))
+      .send({ experienceIds: ['exp-louvre'] })
+
+    expect(res.status).toBe(201)
+    const place = res.body.trip.days[0].activities[0].place
+    expect(place.googlePlaceId).toBe('catalog:paris:louvre')
+    expect(place.lat).toBeCloseTo(48.8606)
+    expect(place.lng).toBeCloseTo(2.3376)
+  })
+
+  it('mevcut geçerli koordinatı bozmaz', async () => {
+    const { app } = appWithTripDb({
+      places: [
+        {
+          googlePlaceId: 'catalog:paris:louvre',
+          name: 'Louvre Müzesi',
+          lat: 48.86,
+          lng: 2.34,
+          address: 'Rue de Rivoli',
+          rating: 4.8,
+          types: ['museum'],
+        },
+      ],
+    })
+    const res = await request(app)
+      .post(`/api/trips/${TRIP_ID}/experiences`)
+      .set('Cookie', sessionFor(TRIP_OWNER_ID))
+      .send({ experienceIds: ['exp-louvre'] })
+
+    expect(res.status).toBe(201)
+    const place = res.body.trip.days[0].activities[0].place
+    expect(place.lat).toBeCloseTo(48.86)
+    expect(place.lng).toBeCloseTo(2.34)
+  })
+
+  it('eşzamanlı aktarılan aynı yeni yeri iki aktiviteye de bağlar', async () => {
+    const { app, db } = appWithTripDb()
+    const placeStore = db.place as unknown as {
+      findUnique(args: { where: { googlePlaceId: string } }): Promise<{ id: string } | null>
+      create(args: { data: { googlePlaceId: string } }): Promise<{ id: string }>
+    }
+    const originalFind = placeStore.findUnique.bind(placeStore)
+    const originalCreate = placeStore.create.bind(placeStore)
+    let reads = 0
+    let releaseReads!: () => void
+    const bothRead = new Promise<void>((resolve) => { releaseReads = resolve })
+
+    vi.spyOn(placeStore, 'findUnique').mockImplementation(async (args) => {
+      const found = await originalFind(args)
+      reads += 1
+      if (reads === 2) releaseReads()
+      await bothRead
+      return found
+    })
+
+    let creates = 0
+    vi.spyOn(placeStore, 'create').mockImplementation(async (args) => {
+      creates += 1
+      if (creates > 1) {
+        throw Object.assign(new Error('googlePlaceId unique constraint'), { code: 'P2002' })
+      }
+      return originalCreate(args)
+    })
+
+    const importExperience = () => request(app)
+      .post(`/api/trips/${TRIP_ID}/experiences`)
+      .set('Cookie', sessionFor(TRIP_OWNER_ID))
+      .send({ experienceIds: ['exp-louvre'] })
+
+    const [first, second] = await Promise.all([importExperience(), importExperience()])
+    expect(first.status).toBe(201)
+    expect(second.status).toBe(201)
+    expect(first.body.trip.days[0].activities.at(-1).place?.googlePlaceId)
+      .toBe('catalog:paris:louvre')
+    expect(second.body.trip.days[0].activities.at(-1).place?.googlePlaceId)
+      .toBe('catalog:paris:louvre')
   })
 
   it('başka kullanıcının gezisi veya bilinmeyen deneyim için 404 döner', async () => {
@@ -275,5 +357,76 @@ describe('aktivite sırası güncelleme', () => {
 
     expect(res.status).toBe(404)
     expect(res.body.error.code).toBe('NOT_FOUND')
+  })
+})
+
+describe('W-36-T-1 gezi takvim dışa aktarma', () => {
+  const calendarUrl = `/api/trips/${TRIP_ID}/calendar.ics`
+  const seeded = {
+    activities: [
+      { id: 'act-louvre', tripDayId: DAY_ONE_ID, order: 0, title: 'Louvre', startTime: '09:00', endTime: '11:30' },
+      { id: 'act-walk', tripDayId: DAY_ONE_ID, order: 1, title: 'Seine yürüyüşü' },
+      { id: 'act-dinner', tripDayId: DAY_TWO_ID, order: 0, title: 'Akşam yemeği; şarap, peynir\nve tatlı', startTime: '19:00' },
+    ],
+  }
+
+  function vevents(body: string): string[] {
+    return body.split('BEGIN:VEVENT').slice(1).map((chunk) => chunk.split('END:VEVENT')[0]!)
+  }
+
+  it('W-36-T-1 requires a session and hides other users trips', async () => {
+    const { app } = appWithTripDb(seeded)
+    const anonymous = await request(app).get(calendarUrl)
+    expect(anonymous.status).toBe(401)
+
+    const stranger = await request(app).get(calendarUrl).set('Cookie', sessionFor('someone-else'))
+    expect(stranger.status).toBe(404)
+    expect(stranger.body.error.code).toBe('NOT_FOUND')
+  })
+
+  it('W-36-T-1 returns a calendar attachment named after the trip', async () => {
+    const { app } = appWithTripDb(seeded)
+    const response = await request(app).get(calendarUrl).set('Cookie', sessionFor(TRIP_OWNER_ID))
+    expect(response.status).toBe(200)
+    expect(response.headers['content-type']).toBe('text/calendar; charset=utf-8')
+    expect(response.headers['content-disposition']).toBe(
+      'attachment; filename="wayora-paris-2026-11-10.ics"',
+    )
+    expect(response.text.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0\r\n')).toBe(true)
+    expect(response.text.trimEnd().endsWith('END:VCALENDAR')).toBe(true)
+  })
+
+  it('W-36-T-1 writes one timed VEVENT per activity on its day', async () => {
+    const { app } = appWithTripDb(seeded)
+    const response = await request(app).get(calendarUrl).set('Cookie', sessionFor(TRIP_OWNER_ID))
+    const events = vevents(response.text)
+    expect(events).toHaveLength(3)
+    expect(events[0]).toContain('UID:act-louvre@wayora')
+    expect(events[0]).toContain('SUMMARY:Louvre')
+    expect(events[0]).toContain('DTSTART:20261110T090000')
+    expect(events[0]).toContain('DTEND:20261110T113000')
+    // Start without an end time lasts one hour, on day two's date.
+    expect(events[2]).toContain('DTSTART:20261111T190000')
+    expect(events[2]).toContain('DTEND:20261111T200000')
+  })
+
+  it('W-36-T-1 turns an activity without a start time into an all-day event', async () => {
+    const { app } = appWithTripDb(seeded)
+    const response = await request(app).get(calendarUrl).set('Cookie', sessionFor(TRIP_OWNER_ID))
+    const walk = vevents(response.text)[1]!
+    expect(walk).toContain('DTSTART;VALUE=DATE:20261110')
+    expect(walk).toContain('DTEND;VALUE=DATE:20261111')
+    expect(walk).not.toMatch(/DTSTART:\d/)
+  })
+
+  it('W-36-T-1 escapes text and ends every line with CRLF', async () => {
+    const { app } = appWithTripDb(seeded)
+    const response = await request(app).get(calendarUrl).set('Cookie', sessionFor(TRIP_OWNER_ID))
+    // RFC 5545 escaping: "\;" "\," and a literal backslash-n for the line break.
+    expect(response.text).toContain('SUMMARY:Akşam yemeği\\; şarap\\, peynir\\nve tatlı')
+    const body = response.text
+    expect(body.endsWith('\r\n')).toBe(true)
+    // After removing every CRLF there must be no bare LF or CR left.
+    expect(/[\r\n]/.test(body.replace(/\r\n/g, ''))).toBe(false)
   })
 })

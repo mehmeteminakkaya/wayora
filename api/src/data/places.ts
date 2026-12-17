@@ -5,6 +5,7 @@ import {
   findCatalogCity,
   normalizeCity,
 } from './city-catalog.ts'
+import { CATALOG_COORDS as EXTRA_COORDS } from './catalog-coords.ts'
 
 // AI anahtarı olmadan da çalışan yerleşik şehir kataloğu.
 // Katalog artık 10 şehir ve her şehirde 10 deneyim içeriyor; API tarafında ayrıca
@@ -29,24 +30,29 @@ export type PlaceCandidate = {
 }
 
 const PLACES: PlaceCandidate[] = CITY_CATALOG.flatMap((city) =>
-  city.experiences.map((experience) => ({
-    googlePlaceId: catalogGooglePlaceId(city.slug, experience.slug),
-    name: experience.name,
-    city: city.slug,
-    lat: experience.lat ?? 0,
-    lng: experience.lng ?? 0,
-    address: experience.address,
-    rating: experience.rating,
-    types: [experience.category, ...experience.tags],
-    category: experience.category,
-    estimatedCost: experience.estimatedCost,
-    durationHours: experience.durationMinutes / 60,
-    neighborhood: experience.neighborhood,
-    description: experience.description,
-    tags: experience.tags,
-    currency: experience.currency,
-    bookingUrl: experience.bookingUrl,
-  })),
+  city.experiences.map((experience) => {
+    // Koordinat kaynağı: önce CatalogExperience.lat/lng, yoksa statik ek katalog.
+    // İkisi de yoksa yeni koordinat uydurulmaz; `0` konum yok anlamındadır.
+    const extra = EXTRA_COORDS[`${city.slug}/${experience.slug}`]
+    return {
+      googlePlaceId: catalogGooglePlaceId(city.slug, experience.slug),
+      name: experience.name,
+      city: city.slug,
+      lat: experience.lat ?? extra?.[0] ?? 0,
+      lng: experience.lng ?? extra?.[1] ?? 0,
+      address: experience.address,
+      rating: experience.rating,
+      types: [experience.category, ...experience.tags],
+      category: experience.category,
+      estimatedCost: experience.estimatedCost,
+      durationHours: experience.durationMinutes / 60,
+      neighborhood: experience.neighborhood,
+      description: experience.description,
+      tags: experience.tags,
+      currency: experience.currency,
+      bookingUrl: experience.bookingUrl,
+    }
+  }),
 )
 
 export function findCandidates(destination: string): PlaceCandidate[] {

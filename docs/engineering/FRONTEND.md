@@ -39,6 +39,7 @@ web/src/
                           Onboarding, Trips, NewTrip, TripDetail, Hitchhiker, Profile, NotFound
   lib/format.ts           tarih, para, süre ve kategori biçimleyicileri
   lib/photos.ts           şehir/kategori fotoğraf eşlemeleri
+  lib/activity-weather.ts aktivite hava etiketi ve risk uyarısı eşlemeleri
   i18n.tsx                arayüz metinleri
   index.css               V2 tasarım tokenları ve tüm responsive stiller
   app-feel.css / social.css / ui-polish.css   katmanlı ek stiller

@@ -5,6 +5,15 @@ import { cityLabel } from '../data/places.ts'
 import { ACTIVITY_CATEGORIES } from '../domain.ts'
 import type { ActivityCategory } from '../domain.ts'
 import {
+  addCost,
+  addUsage,
+  estimateCostUsd,
+  extractUsage,
+  modelChain,
+  recordLlmCall,
+  type LlmUsage,
+} from './llm-gateway.ts'
+import {
   buildResearchQuery,
   searchDeepSeekWeb,
   type WebSearchResult,
@@ -53,11 +62,16 @@ export type LlmConfig = {
   OPENAI_API_KEY?: string
   DEEPSEEK_API_KEY?: string
   DEEPSEEK_MODEL?: string
+  DEEPSEEK_MODEL_FAST?: string
+  DEEPSEEK_MODEL_SMART?: string
   DEEPSEEK_WEB_SEARCH?: boolean
   LLM_MODEL_FAST: string
   LLM_MODEL_SMART: string
   LLM_TIMEOUT_MS: number
 }
+
+/** Fallback zincirindeki tek bir model denemesi (hata metni yalnızca sunucu logunda). */
+export type LlmAttempt = { model: string; ok: boolean; latencyMs: number }
 
 export type GenerationMeta = {
   provider: 'offline' | 'gemini' | 'openai' | 'deepseek'
@@ -65,17 +79,14 @@ export type GenerationMeta = {
   fallback: boolean
   latencyMs: number
   webSearch?: boolean
+  // Week 10 ölçüm alanları: denenen modeller, toplam token ve tahmini maliyet (USD).
+  attempts?: LlmAttempt[]
+  usage?: LlmUsage | null
+  costUsd?: number | null
 }
 
-// Week 10: görev → model yönlendirmesi. Gezi planı "hard" görev, kısa ipucu "easy" görev.
-export type LlmTask = 'itinerary' | 'quick_tip'
-
-export function routeModel(task: LlmTask, config: LlmConfig): string {
-  if (config.LLM_PROVIDER === 'deepseek') {
-    return config.DEEPSEEK_MODEL ?? 'deepseek-chat'
-  }
-  return task === 'itinerary' ? config.LLM_MODEL_SMART : config.LLM_MODEL_FAST
-}
+// Yönlendirme politikası gateway'de; eski içe aktarmalar bozulmasın diye yeniden dışa aktarılır.
+export { routeModel, type LlmTask } from './llm-gateway.ts'
 
 const SLOTS: ReadonlyArray<readonly [string, string]> = [
   ['09:00', '11:00'],
@@ -455,8 +466,9 @@ export function normalizeLlmPlan(
   }
 }
 
-async function callGemini(prompt: string, config: LlmConfig): Promise<string> {
-  const model = routeModel('itinerary', config)
+type LlmCallResult = { text: string; usage: LlmUsage | null }
+
+async function callGemini(prompt: string, model: string, config: LlmConfig): Promise<LlmCallResult> {
   const key = config.GEMINI_API_KEY
   if (!key) throw new Error('GEMINI_API_KEY yok')
   const response = await fetch(
@@ -478,11 +490,10 @@ async function callGemini(prompt: string, config: LlmConfig): Promise<string> {
   }
   const text = data.candidates?.[0]?.content?.parts?.[0]?.text
   if (!text) throw new Error('Gemini boş yanıt döndü')
-  return text
+  return { text, usage: extractUsage('gemini', data) }
 }
 
-async function callOpenAi(prompt: string, config: LlmConfig): Promise<string> {
-  const model = routeModel('itinerary', config)
+async function callOpenAi(prompt: string, model: string, config: LlmConfig): Promise<LlmCallResult> {
   const key = config.OPENAI_API_KEY
   if (!key) throw new Error('OPENAI_API_KEY yok')
   const response = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -500,14 +511,16 @@ async function callOpenAi(prompt: string, config: LlmConfig): Promise<string> {
     signal: AbortSignal.timeout(config.LLM_TIMEOUT_MS),
   })
   if (!response.ok) throw new Error(`OpenAI HTTP ${response.status}`)
-  const data = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> }
+  const data = (await response.json()) as {
+    choices?: Array<{ message?: { content?: string } }>
+    usage?: unknown
+  }
   const text = data.choices?.[0]?.message?.content
   if (!text) throw new Error('OpenAI boş yanıt döndü')
-  return text
+  return { text, usage: extractUsage('openai', data) }
 }
 
-async function callDeepSeek(prompt: string, config: LlmConfig): Promise<string> {
-  const model = routeModel('itinerary', config)
+async function callDeepSeek(prompt: string, model: string, config: LlmConfig): Promise<LlmCallResult> {
   const key = config.DEEPSEEK_API_KEY
   if (!key) throw new Error('DEEPSEEK_API_KEY yok')
   const response = await fetch('https://api.deepseek.com/chat/completions', {
@@ -525,10 +538,13 @@ async function callDeepSeek(prompt: string, config: LlmConfig): Promise<string> 
     signal: AbortSignal.timeout(config.LLM_TIMEOUT_MS),
   })
   if (!response.ok) throw new Error(`DeepSeek HTTP ${response.status}`)
-  const data = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> }
+  const data = (await response.json()) as {
+    choices?: Array<{ message?: { content?: string } }>
+    usage?: unknown
+  }
   const text = data.choices?.[0]?.message?.content
   if (!text) throw new Error('DeepSeek boş yanıt döndü')
-  return text
+  return { text, usage: extractUsage('deepseek', data) }
 }
 
 export async function generateItinerary(
@@ -551,7 +567,7 @@ export async function generateItinerary(
   }
 
   const provider = config.LLM_PROVIDER
-  const model = routeModel('itinerary', config)
+  const chain = modelChain('itinerary', config)
   let research: WebSearchResult[] = []
   let webSearch = false
 
@@ -577,39 +593,85 @@ export async function generateItinerary(
     }
   }
 
-  try {
-    const prompt = buildPrompt(input, candidates, research)
-    const text =
-      provider === 'gemini'
-        ? await callGemini(prompt, config)
-        : provider === 'deepseek'
-          ? await callDeepSeek(prompt, config)
-          : await callOpenAi(prompt, config)
-    const parsed = parseLlmPlan(text)
-    if (!parsed) throw new Error('LLM yanıtı şemaya uymadı')
+  const prompt = buildPrompt(input, candidates, research)
+  const call =
+    provider === 'gemini' ? callGemini : provider === 'deepseek' ? callDeepSeek : callOpenAi
+  const attempts: LlmAttempt[] = []
+  let usage: LlmUsage | null = null
+  let costUsd: number | null = null
 
-    return {
-      plan: normalizeLlmPlan(parsed, input, candidates),
-      meta: {
+  // Week 10 fallback zinciri: güçlü model → hızlı model → offline. Zincir en fazla iki
+  // model içerir (modelChain), her model bir kez denenir; döngü oluşamaz.
+  for (const model of chain) {
+    const attemptStartedAt = Date.now()
+    let callUsage: LlmUsage | null = null
+    try {
+      const result = await call(prompt, model, config)
+      callUsage = result.usage
+      const parsed = parseLlmPlan(result.text)
+      if (!parsed) throw new Error('LLM yanıtı şemaya uymadı')
+      const latencyMs = Date.now() - attemptStartedAt
+      const callCost = estimateCostUsd(model, callUsage)
+      recordLlmCall({
+        task: 'itinerary',
         provider,
         model,
-        fallback: false,
-        latencyMs: Date.now() - startedAt,
-        webSearch,
-      },
+        ok: true,
+        latencyMs,
+        usage: callUsage,
+        costUsd: callCost,
+      })
+      attempts.push({ model, ok: true, latencyMs })
+      usage = addUsage(usage, callUsage)
+      costUsd = addCost(costUsd, callCost)
+
+      return {
+        plan: normalizeLlmPlan(parsed, input, candidates),
+        meta: {
+          provider,
+          model,
+          fallback: model !== chain[0],
+          latencyMs: Date.now() - startedAt,
+          webSearch,
+          attempts,
+          usage,
+          costUsd,
+        },
+      }
+    } catch (error) {
+      // Şemaya uymayan yanıt da token harcar; maliyete dahil edilir.
+      const latencyMs = Date.now() - attemptStartedAt
+      const callCost = estimateCostUsd(model, callUsage)
+      recordLlmCall({
+        task: 'itinerary',
+        provider,
+        model,
+        ok: false,
+        latencyMs,
+        usage: callUsage,
+        costUsd: callCost,
+        error: error instanceof Error ? error.message : String(error),
+      })
+      attempts.push({ model, ok: false, latencyMs })
+      usage = addUsage(usage, callUsage)
+      costUsd = addCost(costUsd, callCost)
+      console.warn('[llm] %s/%s başarısız:', provider, model, error)
     }
-  } catch (error) {
-    // Week 10 fallback: sağlayıcı hatası/timeout → deterministik yerel üretici.
-    console.warn('[llm] %s başarısız, offline üreticiye düşülüyor:', provider, error)
-    return {
-      plan: generateOfflinePlan(input, candidates),
-      meta: {
-        provider: 'offline',
-        model: 'wayora-offline',
-        fallback: true,
-        latencyMs: Date.now() - startedAt,
-        webSearch: false,
-      },
-    }
+  }
+
+  // Zincir tükendi: deterministik yerel üretici. Kullanıcı yine bir plan alır.
+  console.warn('[llm] %s model zinciri tükendi, offline üreticiye düşülüyor', provider)
+  return {
+    plan: generateOfflinePlan(input, candidates),
+    meta: {
+      provider: 'offline',
+      model: 'wayora-offline',
+      fallback: true,
+      latencyMs: Date.now() - startedAt,
+      webSearch: false,
+      attempts,
+      usage,
+      costUsd,
+    },
   }
 }

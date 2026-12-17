@@ -5,9 +5,11 @@ Belgeler konuya göre klasörlenmiştir. Yeni belge eklerken aşağıdaki tabloy
 | Klasör | Ne var? | Başlangıç noktası |
 | :--- | :--- | :--- |
 | [`product/`](product/) | Kapsam, yol haritası, backlog, ekip, şehir kataloğu, fotoğraf lisansları | [`PROJECT_OVERVIEW.md`](product/PROJECT_OVERVIEW.md) |
-| [`engineering/`](engineering/) | Mimari, API, frontend, kurulum/deploy, test, güvenlik, tasarım sistemi | [`ARCHITECTURE.md`](engineering/ARCHITECTURE.md) |
+| [`engineering/`](engineering/) | Mimari, API, frontend, kurulum/deploy, operasyon, test, güvenlik, tasarım sistemi | [`ARCHITECTURE.md`](engineering/ARCHITECTURE.md) |
 | [`agentic/`](agentic/) | Bağlam yönetimi, orkestrasyon, AI review, software factory, AI-native ekip, oturum handoff | [`PROGRESS.md`](agentic/PROGRESS.md) |
 | [`specs/`](specs/) | Spec-driven development: constitution, spec, plan, tasks | [`001-mvp/spec.md`](specs/001-mvp/spec.md) |
+| [`adr/`](adr/) | Mimari karar kayıtları | [`ADR-004-weather-integration.md`](adr/ADR-004-weather-integration.md) |
+| [`tasks/`](tasks/) | Sprint görev spec'leri (Repo Metrics formatı) | [`sprint-3/W-36-T-1.md`](tasks/sprint-3/W-36-T-1.md) |
 | [`course/`](course/) | Ders kavramı izlenebilirliği ve teslim listesi | [`COURSE_TRACEABILITY.md`](course/COURSE_TRACEABILITY.md) |
 | [`audit/`](audit/) | Denetim raporu, düzeltme kaydı, `reports/` (JSON/HTML), `screenshots/` | [`AUDIT_REPORT.md`](audit/AUDIT_REPORT.md) |
 | [`deliverables/`](deliverables/) | Hoca teslimi (`professor/`), raporlar (`reports/`), sunumlar (`slides/`) | [`../course/TESLIMLER.md`](course/TESLIMLER.md) |
@@ -21,6 +23,8 @@ Belgeler konuya göre klasörlenmiştir. Yeni belge eklerken aşağıdaki tabloy
 
 **engineering/** · [`ARCHITECTURE`](engineering/ARCHITECTURE.md) · [`API`](engineering/API.md) ·
 [`FRONTEND`](engineering/FRONTEND.md) · [`SETUP`](engineering/SETUP.md) · [`TESTING`](engineering/TESTING.md) ·
+[`OPERATIONS`](engineering/OPERATIONS.md) ·
+[`WEATHER_INTEGRATION_WORKFLOW`](engineering/WEATHER_INTEGRATION_WORKFLOW.md) ·
 [`SECURITY`](engineering/SECURITY.md) · [`DESIGN_SYSTEM`](engineering/DESIGN_SYSTEM.md) ·
 [`DESIGN_V2`](engineering/DESIGN_V2.md)
 
@@ -30,7 +34,7 @@ Belgeler konuya göre klasörlenmiştir. Yeni belge eklerken aşağıdaki tabloy
 [`PROGRESS`](agentic/PROGRESS.md)
 
 **specs/** · [`001-mvp`](specs/001-mvp/) · [`002-live-discovery`](specs/002-live-discovery/) ·
-[`003-hitchhiker-match`](specs/003-hitchhiker-match/)
+[`003-hitchhiker-match`](specs/003-hitchhiker-match/) · [`004-weather-integration`](specs/004-weather-integration/)
 
 ## Kurallar
 

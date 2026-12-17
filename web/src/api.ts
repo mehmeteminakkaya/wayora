@@ -260,6 +260,56 @@ export type CreateActivityInput = {
   notes: string | null
 }
 
+export type WeatherCondition = 'clear' | 'cloudy' | 'rain' | 'snow' | 'storm' | 'unknown'
+export type AlertSeverity = 'info' | 'warning' | 'critical'
+export type AlertType =
+  | 'cool'
+  | 'cold'
+  | 'freezing'
+  | 'hot'
+  | 'extreme_heat'
+  | 'rain'
+  | 'snow'
+  | 'storm'
+  | 'precipitation_probability'
+
+export type WeatherAlert = {
+  severity: AlertSeverity
+  type: AlertType
+  displayText: string
+  start?: string
+  end?: string
+}
+
+export type WeatherHour = {
+  start: string
+  end: string
+  condition: WeatherCondition
+  temperature: number | null
+  precipitationProbability: number | null
+  rainWarning: boolean
+  primaryAlert: WeatherAlert | null
+  displayText: string
+}
+
+export type WeatherDay = {
+  date: string
+  status: 'available' | 'unknown'
+  hours: WeatherHour[]
+}
+
+export type WeatherLocation = {
+  placeIds: string[]
+  days: WeatherDay[]
+}
+
+export type WeatherResponse = {
+  source: 'open-meteo'
+  attribution: string
+  city: { slug: string; name: string; timezone: string }
+  locations: WeatherLocation[]
+}
+
 export type AgentAction = {
   label: string
   path?: string
@@ -302,6 +352,29 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     )
   }
   return body as T
+}
+
+// Sunucunun Content-Disposition başlığından dosya adını okur; yoksa güvenli bir varsayılan döner.
+export function fileNameFromDisposition(header: string | null, fallback: string): string {
+  const match = header?.match(/filename="?([^";]+)"?/i)
+  return match?.[1]?.trim() || fallback
+}
+
+async function downloadFile(path: string, fallbackName: string) {
+  const res = await fetch(`${API_URL}${path}`, { credentials: 'include' })
+  if (!res.ok) {
+    const body: unknown = await res.json().catch(() => null)
+    const error = (body as { error?: { code?: string; message?: string } } | null)?.error
+    throw new ApiError(
+      res.status,
+      error?.code ?? 'UNKNOWN',
+      error?.message ?? `İstek başarısız (${res.status})`,
+    )
+  }
+  return {
+    blob: await res.blob(),
+    fileName: fileNameFromDisposition(res.headers.get('content-disposition'), fallbackName),
+  }
 }
 
 export const api = {
@@ -351,6 +424,9 @@ export const api = {
 
   deleteTrip: (id: string) => request<void>(`/api/trips/${id}`, { method: 'DELETE' }),
 
+  downloadTripCalendar: (id: string) =>
+    downloadFile(`/api/trips/${encodeURIComponent(id)}/calendar.ics`, 'wayora-rota.ics'),
+
   generateTrip: (id: string) =>
     request<{ trip: Trip; meta: GenerationMeta }>(`/api/trips/${id}/generate`, {
       method: 'POST',
@@ -379,6 +455,9 @@ export const api = {
     }),
 
   deleteActivity: (id: string) => request<void>(`/api/activities/${id}`, { method: 'DELETE' }),
+
+  getTripWeather: (tripId: string) =>
+    request<WeatherResponse>(`/api/trips/${tripId}/weather`),
 
   chatAgent: (messages: Array<{ role: 'user' | 'assistant'; content: string }>) =>
     request<AgentReply>('/api/agent/chat', {

@@ -9,9 +9,10 @@ planı gün gün düzenler.
 
 İstinye Üniversitesi **JOB-191** ders projesi (GrepThink ekibi).
 
-> **Durum:** V2 çalışıyor. 14 şehir ve 140 deneyimlik katalog, keşif, deneyim seçimi,
-> kimlik doğrulama, onboarding, rota oluşturma, gün planlama, bütçe özeti ve profil
-> akışları uçtan uca hazır. Uygulama **API anahtarı olmadan** çalışır.
+[Canlı uygulama](https://wayora-ten.vercel.app/) · [Demo akışı](#demo-akışı) · [Test sonuçları](#test-ve-doğrulama)
+
+14 şehirde 140 deneyimi keşfedebilir, durakları kendin seçebilir veya planı
+Wayora'ya bırakabilirsin. Temel rota planlama için harici API anahtarı gerekmez.
 
 ![Wayora V2 keşfet ekranı](docs/audit/screenshots/v2-explore-desktop.png)
 
@@ -21,6 +22,7 @@ planı gün gün düzenler.
 - [Öne çıkanlar](#öne-çıkanlar)
 - [Ekranlar](#ekranlar)
 - [Hızlı başlangıç](#hızlı-başlangıç)
+- [Canlı ortam](#canlı-ortam)
 - [Demo akışı](#demo-akışı)
 - [Repo yapısı](#repo-yapısı)
 - [Mimari](#mimari)
@@ -51,7 +53,7 @@ Mevcut sürümde kullanıcı:
 4. Seçimlerini yeni rota akışına taşır; gerekirse giriş yapar ve kaldığı yerden devam eder.
 5. Tarih, toplam bütçe ve tempo bilgisini belirler.
 6. Oluşan rotayı gün şeridinde gezer; durak ekler, siler ve sıralamayı değiştirir.
-7. Rota detayında Ticketmaster etkinliklerini ve Duffel test uçuşlarını görür.
+7. Rota detayında etkinlikleri ve örnek uçuşları inceler.
 8. Tercihlerini profilden günceller; rotalarını yaklaşan, taslak ve geçmiş olarak görür.
 9. **Yol Arkadaşları** ekranında aynı şehir ve tarihlerdeki gezginlerle eşleşir; karşılıklı
    kabulden sonra güvenli biçimde mesajlaşır, engeller veya bildirir.
@@ -75,12 +77,16 @@ Mevcut sürümde kullanıcı:
 - **Yol Arkadaşları:** aynı şehir ve tarih kesişimine göre açıklanabilir eşleşme, karşılıklı
   bağlantı isteği, kabul sonrası sohbet, engelleme ve bildirim. Ev sahipliği yalnızca niyet
   bilgisidir; adres, rezervasyon veya ödeme yoktur.
-- **Canlı keşif:** Ticketmaster Discovery ile şehir sayfasında ve rota detayında
-  şehir etkinlikleri; Duffel test token'ı varsa uçuş fikri. Anahtar yoksa bölüm uydurma
-  veri üretmez, yapılandırma notu gösterir. Otel/rezervasyon satışı bu sürümde yoktur.
-- **Wayora Agent:** DeepSeek destekli sohbet; katalog araması, site içi sayfa açma, etkinlik
-  ve uçuş fikri araçları. Yalnızca giriş yapmış kullanıcıya açılır, saatte 60 mesajla
-  sınırlıdır ve uçuş test verisini açıkça etiketler.
+- **Canlı keşif** — Ticketmaster ve Duffel anahtarları isteğe bağlıdır; rota ekranı,
+  yapılandırılmamış sağlayıcıların içeriğini "Örnek veri" etiketiyle gösterir.
+  Otel/rezervasyon satışı bu sürümde yoktur.
+- **Hava durumu** — Wayora, saati ve geçerli konumu olan duraklar için Open-Meteo'dan
+  saatlik tahmin alır. Aşırı sıcak, yağış ve rüzgâr gibi riskleri gösterir. Bir durakta
+  tahmin alınamazsa diğer duraklar ve gezi planı kullanılabilir kalır.
+- **Takvim aktarımı** — Rota sahibi, rota detayındaki "Takvime aktar (.ics)" düğmesiyle
+  geziyi `.ics` dosyası olarak indirip Google Takvim, Apple Takvim veya Outlook'a aktarabilir.
+- **Wayora Agent** — Giriş yapan kullanıcılar DeepSeek destekli sohbetle katalogda
+  arama yapabilir, uygulama içi sayfaları açabilir, etkinlik ve örnek uçuş bulabilir.
 
 ### Dayanıklılık
 
@@ -166,17 +172,43 @@ verisi ve canlı ortam: [`docs/engineering/SETUP.md`](docs/engineering/SETUP.md)
 
 **Canlı ortam:** https://wayora-ten.vercel.app · sağlık: https://wayora-ten.vercel.app/api/health
 
+## Canlı ortam
+
+- **Web + API:** https://wayora-ten.vercel.app
+- **Vercel projesi:** `bsyilmazs-projects/wayora`
+- **Veritabanı:** Neon Serverless PostgreSQL (Vercel Marketplace)
+- **Mimari:** Vercel Services; `web/` Vite servisi, `api/` Express servisi
+- **API sağlık:** https://wayora-ten.vercel.app/api/health
+
+Canlı ortamda Prisma migration'ları uygulanmış ve 14 şehir / 140 deneyim kataloğu
+seed edilmiştir. API anahtarları ve veritabanı URL'si Vercel Environment Variables
+üzerinden yönetilir; repoda tutulmaz.
+
+Yeniden deploy:
+
+```bash
+vercel deploy --prod
+```
+
+> Marketplace veritabanını değiştirirken migration'ları unutma:
+> `npm run db:deploy -w api` ve katalog seed'i.
+
+Deploy, rollback, SLO ve incident runbook: [`docs/engineering/OPERATIONS.md`](docs/engineering/OPERATIONS.md).
+
 ## Demo akışı
 
-1. **Keşfet** ekranına git; arama alanına `İstanbul` yaz.
-2. Şehir kartını aç; iki deneyim seç.
-3. Alt özetten seçimleri kontrol et; **Rotanı oluştur**.
-4. Giriş yap veya yeni hesap aç. Giriş sonrası seçimler ve dönüş adresi korunur.
-5. Tarih aralığını ve toplam bütçeyi belirle; rotayı oluştur.
-6. Rota detayında gün şeridini değiştir; durak ekle, sil veya sırala.
-7. **Rotalarım** ekranında rotayı yeniden aç; **Profil** ekranında tercihleri güncelle.
+1. Giriş yap ve [İstanbul sayfasını](https://wayora-ten.vercel.app/kesfet/istanbul) aç.
+2. Kadıköy Pazarı, İstanbul Modern ve Galata Kulesi gibi üç durak seç.
+   **Rotanı oluştur** düğmesine bas.
+3. İki günlük bir tarih aralığı seç ve **Devam** düğmesine bas. Bütçeyi 200 EUR,
+   tempoyu **Dengeli** olarak ayarla ve **Planı oluştur** düğmesine bas.
+4. Wayora seçtiğin durakları günlere sırayla dağıtır. İlk güne iki durak düşer.
+   Sıralama tutamacını sürükleyerek veya ok tuşlarıyla bu iki durağın yerini değiştir.
+5. **Harita** görünümüne geç, ikinci günü aç ve **Rotalarım** üzerinden kayıtlı planı tekrar görüntüle.
 
-Yerel veritabanını sıfırlamadan tekrar denemek için yeni bir e-posta ile kayıt olabilirsin.
+**Otomatik planı denemek için** ana sayfadan şehri seçip **Planı başlat** düğmesine bas.
+Durak seçmeden ilerlediğinde Wayora planı yapılandırılan sağlayıcıyla üretir.
+Harici model kullanılamazsa yerel planlayıcı devreye girer.
 
 Yol Arkadaşları için 75 örnek gezgin: `npm run demo:seed -w api` (ayrıntı
 [`SETUP.md`](docs/engineering/SETUP.md#yol-arkadaşları-demo-verisi)).
@@ -193,17 +225,22 @@ wayora/
 │   ├── audit/           UI denetimleri, ürün laboratuvarı simülasyonları
 │   ├── capture/         ekran görüntüsü üretimi
 │   ├── docs/            rapor/sunum üreticileri (Python)
-│   └── dev/             db watchdog, worktree yardımcıları
+│   └── dev/             db watchdog, worktree ve goal-loop yardımcıları
 ├── docs/
 │   ├── product/         kapsam, yol haritası, backlog, ekip, katalog
-│   ├── engineering/     mimari, API, frontend, kurulum, test, güvenlik, tasarım
+│   ├── engineering/     mimari, API, frontend, kurulum, operasyon, test, güvenlik, tasarım
 │   ├── agentic/         bağlam, orkestrasyon, AI review, software factory, handoff
 │   ├── course/          ders izlenebilirliği ve teslim listesi
-│   ├── specs/           spec-driven development artefaktları (001–003)
+│   ├── specs/           spec-driven development artefaktları (001–004)
+│   ├── adr/             mimari karar kayıtları (ADR-004 hava durumu)
+│   ├── tasks/           sprint görev spec'leri (W-35, W-36)
 │   ├── audit/           denetim raporları (reports/) ve ekran görüntüleri (screenshots/)
 │   ├── deliverables/    hoca teslimi, raporlar (docx/pdf), sunumlar (pptx)
 │   └── assets/          README ve belge görselleri
 ├── .agents/skills/      agent skill'leri (feature, review, security)
+├── .agents/subagents/   rol kartları (explorer, planner, implementer, critic, verifier)
+├── .agents/hooks/       edit sonrası lint, tur sonrası test hook'ları
+├── .claude/settings.json  Claude Code hook bağlantısı
 ├── .github/             CI, CodeQL, Semgrep, gitleaks, PR şablonu, CODEOWNERS
 └── AGENTS.md            her agent için her zaman yüklü bağlam (+ api/, web/ alt kuralları)
 ```
@@ -222,7 +259,7 @@ Doküman haritası: [`docs/README.md`](docs/README.md).
               │ Mapbox GL (token) / OSM yedeği                     │ Prisma 7
               ▼                                                    ▼
        Harita · stil seçici · marker                      PostgreSQL
-                                                          (yerel prisma dev)
+                                                          (yerel prisma dev, canlıda Neon)
                                                                    │
                                                                    ▼
                                                      ┌──────────────────────────────────┐
@@ -241,10 +278,13 @@ Doküman haritası: [`docs/README.md`](docs/README.md).
 - **Auth:** JWT, HttpOnly cookie; token tarayıcıda localStorage'a yazılmaz.
 - **Harita:** Mapbox GL (`VITE_MAPBOX_TOKEN` varsa) — Standard stil, 3B bina, uydu ve karanlık
   seçenekleri; token veya WebGL yoksa OpenStreetMap bağlantılı okunur yedek gösterilir.
-- **Canlı keşif:** Ticketmaster Discovery ve Duffel test token'ı opsiyonel; anahtar yoksa
-  uygulama offline çalışır ve sahte veri üretmez.
+- **Canlı keşif** — Ticketmaster ve Duffel anahtarları isteğe bağlıdır. Rota ekranı,
+  yapılandırılmamış sağlayıcıların içeriğini "Örnek veri" etiketiyle gösterir.
+- **Hava durumu:** Open-Meteo, anahtar gerektirmez; duraklar için saatlik tahmin ve
+  risk uyarısı üretir, servis yanıt vermezse "bilinmiyor" gösterilir.
 - **Tasarım:** saf CSS + merkezi tokenlar; Tailwind/UI kit yok.
-- **AI:** offline varsayılan; Gemini/OpenAI/DeepSeek adaptörleri opsiyonel.
+- **AI:** offline varsayılan; Gemini/OpenAI/DeepSeek adaptörleri opsiyonel; görev bazlı
+  yönlendirme ve fallback `api/src/services/llm-gateway.ts` içinde.
 
 Ayrıntı: [`ARCHITECTURE.md`](docs/engineering/ARCHITECTURE.md) ·
 [`API.md`](docs/engineering/API.md) · [`FRONTEND.md`](docs/engineering/FRONTEND.md) ·
@@ -285,12 +325,18 @@ zod doğrulaması + aday kimlik filtresi
 npm run lint && npm run typecheck && npm test && npm run build
 ```
 
-| Kontrol | Sonuç (18 Kasım 2026) |
+[`main` üzerindeki son CI çalışmalarını](https://github.com/mehmeteminakkaya/wayora/actions/workflows/ci.yml)
+veya 18 Aralık 2026 yerel doğrulamasını baz al: **254 testin tamamı geçti.**
+
+| Kontrol | Sonuç |
 | :--- | ---: |
-| API testleri | 79 / 79 |
-| Web testleri | 10 / 10 |
+| API testleri | 199 / 199 |
+| Web testleri | 55 / 55 |
+| Toplam Vitest | **254 / 254** |
 | Lint | geçti |
-| Web production build | geçti |
+| Typecheck | geçti |
+| Production build | geçti |
+| `npm audit --omit=dev --audit-level=high` | geçti |
 
 Tarayıcı E2E ve mobil denetim script'leri `scripts/e2e/` ve `scripts/audit/` altındadır;
 kanıtlar [`docs/audit/`](docs/audit/) içinde tutulur. Fiziksel cihaz testi yapılmamıştır.
@@ -319,13 +365,13 @@ dersindeki pratikleri uygular. Her dersin repodaki karşılığı:
 | 1 | Setup Environments | `npm run setup`, `.nvmrc`, `.editorconfig`, `.githooks/` |
 | 2 | Specs-Driven Development | [`docs/specs/`](docs/specs/) (constitution, spec, plan, tasks) |
 | 3 | Anatomy of Coding Agents | Wayora Agent araç döngüsü: `api/src/services/agent.ts` |
-| 4 | Agentic Codebase Structure | `AGENTS.md` hiyerarşisi, [`.agents/skills/`](.agents/skills/), `.githooks/` |
+| 4 | Agentic Codebase Structure | `AGENTS.md` hiyerarşisi, [`.agents/skills/`](.agents/skills/), [`.agents/subagents/`](.agents/subagents/), [`.agents/hooks/`](.agents/hooks/), `.githooks/` |
 | 5 | Advanced Context Management | [`mcp/wayora-context/`](mcp/wayora-context/), [`CONTEXT.md`](docs/agentic/CONTEXT.md), [`PROGRESS.md`](docs/agentic/PROGRESS.md) |
-| 6 | Agentic Code Review and Testing | CI, `.coderabbit.yaml`, [`AI_REVIEW.md`](docs/agentic/AI_REVIEW.md), [`TESTING.md`](docs/engineering/TESTING.md) |
-| 7 | Agent Orchestration | [`ORCHESTRATION.md`](docs/agentic/ORCHESTRATION.md), `scripts/dev/new-worktree.mjs` |
-| 8 | Security in the Age of AI | CodeQL, Semgrep, gitleaks, Dependabot, [`SECURITY.md`](docs/engineering/SECURITY.md) |
+| 6 | Agentic Code Review and Testing | CI, `.coderabbit.yaml`, [`AI_REVIEW.md`](docs/agentic/AI_REVIEW.md), [`TESTING.md`](docs/engineering/TESTING.md), [`OPERATIONS.md`](docs/engineering/OPERATIONS.md) |
+| 7 | Agent Orchestration | [`ORCHESTRATION.md`](docs/agentic/ORCHESTRATION.md), `scripts/dev/new-worktree.mjs`, `scripts/dev/goal-loop.mjs` |
+| 8 | Security in the Age of AI | CodeQL, Semgrep, gitleaks, Dependabot, [`SECURITY.md`](docs/engineering/SECURITY.md), prompt injection sınırlayıcıları (`agent.ts`) |
 | 9 | Software Factory | [`SOFTWARE_FACTORY.md`](docs/agentic/SOFTWARE_FACTORY.md) |
-| 10 | AI-Native Engineering Teams | [`AI_NATIVE_TEAM.md`](docs/agentic/AI_NATIVE_TEAM.md), `LLM_PROVIDER` yönlendirmesi + offline fallback |
+| 10 | AI-Native Engineering Teams | [`AI_NATIVE_TEAM.md`](docs/agentic/AI_NATIVE_TEAM.md), `llm-gateway.ts` (`LLM_PROVIDER` yönlendirmesi + offline fallback) |
 
 Kavram düzeyinde durum, kanıt ve açık boşluklar:
 [`docs/course/COURSE_TRACEABILITY.md`](docs/course/COURSE_TRACEABILITY.md).
@@ -343,7 +389,8 @@ Bu sürümde bilinçli olarak kapsam dışında bırakılanlar:
 - Kullanıcı yorumu/puanı; katalog puanı editoryal veridir.
 - Canlı trafik, toplu taşıma ve rota geometrisi çizimi; harita katalog koordinatlarını
   marker olarak gösterir, yol tarifi üretmez.
-- PWA/offline harita.
+- PWA ve çevrimdışı harita.
+- Open-Meteo tahminleri en fazla 16 günü kapsar; daha uzak tarihler için API `unknown` döndürür.
 - Fiziksel iOS/Android cihaz testi.
 - Her deneyim için tekil lisanslı fotoğraf; bazı küçük görseller kategori temsilidir.
 
@@ -357,7 +404,10 @@ Bu maddeler tamamlanmış gibi gösterilmez; arayüz gerekli yerlerde fallback v
 - [ ] Rota geometrisi ve adım adım yol tarifi.
 - [ ] Canlı fiyat/rezervasyon sağlayıcısı adaptörü.
 - [ ] PWA ve çevrimdışı rota görüntüleme.
-- [x] Bulut deploy ve üretim veritabanı (Vercel + Neon).
+- [x] Bulut deploy ve üretim veritabanı (Vercel + Neon PostgreSQL).
+- [x] Durak bazlı hava durumu ve risk uyarıları (Open-Meteo).
+- [x] Rotayı API üzerinden takvim dosyası (`.ics`) olarak indirme.
+- [x] Rota detayına takvim indirme düğmesi ekleme.
 - [ ] Fiziksel cihaz ve gerçek kullanıcı testi.
 
 ## Dokümanlar
@@ -367,8 +417,11 @@ Tüm belgelerin haritası [`docs/README.md`](docs/README.md) içindedir. En sık
 | Konu | Dosya |
 | :--- | :--- |
 | Ürün kapsamı | [`PROJECT_OVERVIEW.md`](docs/product/PROJECT_OVERVIEW.md), [`specs/001-mvp/spec.md`](docs/specs/001-mvp/spec.md) |
+| Hava durumu | [Durak bazlı tahmin ve risk uyarıları](docs/specs/004-weather-integration/spec.md) |
+| Takvim aktarımı | [iCalendar dosyası ve kapsamı](docs/tasks/sprint-3/W-36-T-1.md) |
 | Mimari ve API | [`ARCHITECTURE.md`](docs/engineering/ARCHITECTURE.md), [`API.md`](docs/engineering/API.md) |
 | Kurulum ve deploy | [`SETUP.md`](docs/engineering/SETUP.md) |
+| Operasyon ve rollback | [`OPERATIONS.md`](docs/engineering/OPERATIONS.md) |
 | Güvenlik | [`SECURITY.md`](docs/engineering/SECURITY.md) |
 | Agent iş akışı | [`AGENTS.md`](AGENTS.md), [`ORCHESTRATION.md`](docs/agentic/ORCHESTRATION.md) |
 | Sprint/backlog | [`ROADMAP.md`](docs/product/ROADMAP.md), [`BACKLOG.md`](docs/product/BACKLOG.md) |

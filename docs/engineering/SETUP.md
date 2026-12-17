@@ -65,6 +65,12 @@ DEEPSEEK_WEB_SEARCH=true
 araştırma bağlamı** olarak verilir; katalog dışı yer üretilmesine izin verilmez. Arama
 başarısız olursa plan yine katalogla üretilir.
 
+Görev bazlı model yönlendirmesi (Week 10): plan üretimi `LLM_MODEL_SMART` /
+`DEEPSEEK_MODEL_SMART`, agent sohbeti `LLM_MODEL_FAST` / `DEEPSEEK_MODEL_FAST` kullanır;
+tanımlı değilse `LLM_MODEL_*` veya `DEEPSEEK_MODEL`'e düşer. Ayrıntı ve maliyet politikası:
+[`../agentic/AI_NATIVE_TEAM.md`](../agentic/AI_NATIVE_TEAM.md). Hava durumu Open-Meteo'dan
+gelir ve API anahtarı gerektirmez.
+
 ## Ücretsiz canlı keşif (opsiyonel)
 
 Rota detayındaki ve şehir sayfasındaki “Canlı keşif” bölümü iki sağlayıcıyı destekler:
@@ -107,6 +113,8 @@ vercel deploy --prod
 
 > Marketplace veritabanını değiştirirken migration'ları unutma:
 > `npm run db:deploy -w api` ve katalog seed'i.
+
+Deploy, rollback, SLO ve incident runbook: [`OPERATIONS.md`](OPERATIONS.md).
 
 ## Yol Arkadaşları demo verisi
 

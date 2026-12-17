@@ -20,7 +20,7 @@ export type FakeExperience = {
 export const FAKE_EXPERIENCES: FakeExperience[] = [
   {
     id: 'exp-louvre',
-    googlePlaceId: 'catalog-paris-louvre',
+    googlePlaceId: 'catalog:paris:louvre',
     name: 'Louvre Müzesi',
     category: 'museum',
     address: 'Rue de Rivoli',
@@ -30,7 +30,7 @@ export const FAKE_EXPERIENCES: FakeExperience[] = [
   },
   {
     id: 'exp-eiffel',
-    googlePlaceId: 'catalog-paris-eiffel',
+    googlePlaceId: 'catalog:paris:eyfel',
     name: 'Eyfel Kulesi',
     category: 'landmark',
     address: 'Champ de Mars',
@@ -40,7 +40,7 @@ export const FAKE_EXPERIENCES: FakeExperience[] = [
   },
   {
     id: 'exp-montmartre',
-    googlePlaceId: 'catalog-paris-montmartre',
+    googlePlaceId: 'catalog:paris:montmartre',
     name: 'Montmartre',
     category: 'other',
     address: 'Montmartre',
@@ -104,6 +104,9 @@ type FakeTripDb = {
     findMany(args: { where: { id: { in: string[] } } }): Promise<FakeExperience[]>
   }
   place: {
+    findUnique(args: { where: { googlePlaceId: string } }): Promise<StoredPlace | null>
+    create(args: { data: Omit<StoredPlace, 'id'> }): Promise<StoredPlace>
+    update(args: { where: { googlePlaceId: string }; data: Partial<StoredPlace> }): Promise<StoredPlace>
     upsert(args: {
       where: { googlePlaceId: string }
       create: Omit<StoredPlace, 'id'>
@@ -128,7 +131,32 @@ type FakeTripDb = {
  * Gezi günleri + deneyim importu + aktivite PATCH akışı için bellek içi Prisma taklidi.
  * Auth route'ları kullanılmaz; testler oturum çerezini doğrudan imzalar.
  */
-export function createFakeTripDb(options: { existingOrders?: number[] } = {}) {
+export type SeedActivity = {
+  id: string
+  tripDayId: string
+  order: number
+  title: string
+  startTime?: string | null
+  endTime?: string | null
+}
+
+export type SeedPlace = {
+  googlePlaceId: string
+  name: string
+  lat: number
+  lng: number
+  address: string | null
+  rating: number | null
+  types: string[]
+}
+
+export function createFakeTripDb(
+  options: {
+    existingOrders?: number[]
+    activities?: SeedActivity[]
+    places?: SeedPlace[]
+  } = {},
+) {
   const trip: StoredTrip = {
     id: TRIP_ID,
     userId: TRIP_OWNER_ID,
@@ -174,7 +202,23 @@ export function createFakeTripDb(options: { existingOrders?: number[] } = {}) {
     notes: null,
   }))
 
+  for (const seed of options.activities ?? []) {
+    activities.push({
+      category: 'other',
+      estimatedCost: null,
+      placeId: null,
+      notes: null,
+      ...seed,
+      startTime: seed.startTime ?? null,
+      endTime: seed.endTime ?? null,
+    })
+  }
+
   const places = new Map<string, StoredPlace>()
+  for (const seed of options.places ?? []) {
+    const place: StoredPlace = { id: randomUUID(), ...seed }
+    places.set(place.id, place)
+  }
 
   function tripResponse() {
     return {
@@ -199,6 +243,24 @@ export function createFakeTripDb(options: { existingOrders?: number[] } = {}) {
       },
     },
     place: {
+      async findUnique(args) {
+        return [...places.values()].find(
+          (place) => place.googlePlaceId === args.where.googlePlaceId,
+        ) ?? null
+      },
+      async create(args) {
+        const place: StoredPlace = { id: randomUUID(), ...args.data }
+        places.set(place.id, place)
+        return place
+      },
+      async update(args) {
+        const place = [...places.values()].find(
+          (item) => item.googlePlaceId === args.where.googlePlaceId,
+        )
+        if (!place) throw new Error('Yer bulunamadı')
+        Object.assign(place, args.data)
+        return place
+      },
       async upsert(args) {
         const existing = [...places.values()].find(
           (place) => place.googlePlaceId === args.where.googlePlaceId,

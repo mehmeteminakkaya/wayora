@@ -24,71 +24,90 @@ onayı ve test kanıtı vardır.
 - **İzolasyon:** `scripts/dev/new-worktree.mjs` ile worktree.
 - **Guardrail:** lint, typecheck, test, build, audit, gitleaks, CodeQL, Semgrep.
 - **Review:** CodeRabbit/Graphite + insan.
-- **Model erişimi:** tek `generateItinerary` choke point'i; sağlayıcı env ile seçilir.
+- **Model erişimi:** politika tek noktada (`llm-gateway.ts`); sağlayıcı ve modeller env ile seçilir.
 
 ## 3. LLM gateway tasarımı
 
+Tüm model çağrılarının politikası tek dosyada: `api/src/services/llm-gateway.ts`
+(yönlendirme, fallback zinciri, token/maliyet hesabı, çağrı logu). Plan üretimi
+(`itinerary.ts`) ve Wayora Agent sohbeti (`agent.ts`) bu katmanı kullanır.
+
 ```
-POST /api/trips/:id/generate
-        │
-        ▼
-generateItinerary(input, candidates, config)
-        │
-        ├── LLM_PROVIDER=offline → generateOfflinePlan (deterministik, $0)
-        ├── LLM_PROVIDER=gemini  → routeModel('itinerary') → Gemini API
-        └── LLM_PROVIDER=openai  → routeModel('itinerary') → OpenAI API
-                    │
-                    ├── timeout (LLM_TIMEOUT_MS, varsayılan 20s)
-                    ├── HTTP/şema hatası → offline fallback
-                    └── meta: { provider, model, fallback, latencyMs }
+POST /api/trips/:id/generate                 POST /api/agent/chat
+        │                                            │
+generateItinerary()  (task=itinerary, hard)   chatWithAgent()  (task=agent_chat, easy)
+        │                                            │
+        ├─ offline → generateOfflinePlan ($0)        └─ routeModel → FAST model (DeepSeek)
+        └─ modelChain: SMART → FAST → offline
+                │   (en fazla 2 model, tekrar yok → döngü yok)
+                ├─ timeout (LLM_TIMEOUT_MS) / HTTP hatası / zod şema hatası → sıradaki model
+                ├─ her çağrı: recordLlmCall → tek satır JSON log (event=llm_call)
+                └─ meta: { provider, model, fallback, latencyMs, attempts, usage, costUsd }
 ```
 
 ### Model yönlendirme
 
-| Görev | `routeModel` | Varsayılan | Neden |
-| :--- | :--- | :--- | :--- |
-| `itinerary` (hard) | `LLM_MODEL_SMART` | `gemini-2.5-pro` | Çok günlü plan, saat/maliyet dengesi |
-| `quick_tip` (easy) | `LLM_MODEL_FAST` | `gemini-2.0-flash` | Kısa metin, düşük maliyet |
+| Görev | Katman | Gemini/OpenAI | DeepSeek | Neden |
+| :--- | :--- | :--- | :--- | :--- |
+| `itinerary` | hard | `LLM_MODEL_SMART` | `DEEPSEEK_MODEL_SMART` (yoksa `DEEPSEEK_MODEL`) | Çok günlü, şemaya bağlı JSON plan |
+| `agent_chat` | easy | `LLM_MODEL_FAST` | `DEEPSEEK_MODEL_FAST` (yoksa `DEEPSEEK_MODEL`) | Kısa yanıt + araç çağrısı, çok sayıda istek |
 
-`routeModel` saf fonksiyondur; test edilebilir ve sağlayıcıdan bağımsızdır.
+`routeModel` ve `modelChain` saf fonksiyonlardır; `llm-gateway.test.ts` ile test edilir.
+Agent sohbeti araç çağrısı gerektirdiği için her zaman DeepSeek kullanır.
 
 ### Fallback
 
-- Sağlayıcı hatası, timeout veya zod şema uyuşmazlığında **offline üretici** devreye girer.
-- Kullanıcıya ham hata gösterilmez; `meta.fallback` ile bilgilendirilir.
-- Fallback sonsuz döngüye girmez: tek deneme + yerel üretim.
+1. Güçlü model (SMART) denenir.
+2. Hata, timeout veya şema uyuşmazlığında **bir kez** hızlı modele (FAST) düşülür.
+   SMART ile FAST aynıysa bu adım atlanır.
+3. O da olmazsa deterministik **offline üretici** çalışır; kullanıcı yine plan alır.
 
-### Maliyet ve gecikme
+`meta.fallback=true` birincil model dışında bir sonuç döndüğünü gösterir; `meta.attempts`
+hangi modellerin denendiğini listeler. Ham hata metni istemciye gitmez, yalnızca sunucu loguna yazılır.
 
-| Sağlayıcı | Yaklaşık maliyet | Gecikme | Kullanım |
-| :--- | :--- | :--- | :--- |
-| Offline | $0 | < 1 ms | Demo, test, anahtarsız geliştirme |
-| Gemini Flash | Düşük | 1–3 sn | Kısa ipuçları, özet |
-| Gemini Pro | Orta | 3–15 sn | Tam plan |
-| OpenAI (küçük model) | Düşük | 1–4 sn | Yedek hızlı görev |
-| OpenAI (güçlü model) | Yüksek | 4–20 sn | Yedek plan |
+### Maliyet ve gecikme ölçümü
 
-Gerçek fiyatlar sağlayıcı sayfasından doğrulanmalıdır; bu tablo demo içindir.
-
-### Ölçüm
-
-Her üretim yanıtı `meta` döner:
+- Token sayısı sağlayıcı yanıtındaki `usage` / `usageMetadata` alanından okunur.
+- Maliyet = token × `PRICES_PER_MILLION_USD` (Eylül 2025 liste fiyatları, önbellek
+  indirimi hariç; **sunumdan önce sağlayıcı sayfasından doğrulayın**). Bilinmeyen model → `null`.
+- Şemaya uymayan başarısız denemelerin token'ları da maliyete eklenir.
+- Her çağrı log'a tek satır yazılır:
 
 ```json
-{ "provider": "gemini", "model": "gemini-2.5-pro", "fallback": false, "latencyMs": 4210 }
+{"event":"llm_call","task":"itinerary","provider":"deepseek","model":"deepseek-chat","ok":true,"latencyMs":4210,"usage":{"inputTokens":3100,"outputTokens":1400},"costUsd":0.001456}
 ```
 
-- Gecikme: `meta.latencyMs` (sunucu tarafı).
-- Maliyet: sağlayıcı faturası + istek sayısı; istek başına token logu henüz yok.
-- Hata oranı: `fallback=true` sayısı / toplam istek.
-- Günlük limit: `AI_DAILY_LIMIT`.
+Ödevdeki "görev başına 10 istek" ölçümü için:
 
-### Önerilen politika
+```bash
+npm run llm:bench -w api          # api/.env içindeki sağlayıcı ve anahtarla, gerçek ücretli çağrı
+npm run llm:bench -w api -- 3     # görev başına 3 istek
+```
 
-1. Demo ve testte **offline**; sıfır maliyet, deterministik.
-2. Üretimde plan için **güçlü model**, kısa ipuçları için **hızlı model**.
-3. Güçlü model hatasında önce hızlı modele, o da olmazsa offline'a düş.
-4. Aylık bütçe aşımında `LLM_PROVIDER=offline` ile servis ayakta kalır.
+Betik görev/model bazında çağrı sayısı, başarı oranı, ortalama ve p95 gecikme, ortalama token,
+istek başı ve toplam maliyeti Markdown tablo olarak basar; ayrıca "hepsi güçlü model olsaydı"
+maliyetini ve tasarruf oranını hesaplar. Sonucu `docs/audit/llm-benchmark.md` dosyasına ekleyin.
+
+### Bulgular ve önerilen politika
+
+- **DeepSeek'te yönlendirme maliyet düşürmez:** `deepseek-chat` ve `deepseek-reasoner` aynı
+  token fiyatına sahip (tabloya göre). Sahte yanıtlarla yapılan kuru çalıştırmada tasarruf ≈ %0
+  çıktı. DeepSeek'te SMART/FAST ayrımının faydası maliyet değil, kalite ve gecikmedir;
+  `deepseek-reasoner`'ın JSON çıktısı ve gecikmesi benchmark ile doğrulanmalıdır.
+  Doğrulanmazsa zincir zaten `deepseek-chat`'e düşer.
+- **Fiyat farkı olan sağlayıcıda tasarruf gerçektir (tahmin):** plan ≈ 3000/1500 token,
+  sohbet çağrısı ≈ 2400/120 token varsayımıyla, 10 plan + 10 sohbet için hepsi
+  `gemini-2.5-pro` ≈ $0.23; sohbet `gemini-2.0-flash`'ta ≈ $0.19 (≈ %17 tasarruf). Sohbet
+  hacmi plandan çok daha yüksek olduğu için gerçek oranda tasarruf daha büyüktür.
+  Bu bir varsayımdır; gerçek rakam `llm:bench` ile ölçülmelidir.
+
+Politika:
+
+1. Demo ve testte **offline**: sıfır maliyet, deterministik.
+2. Plan (hard) güçlü modelde, sohbet (easy) hızlı/ucuz modelde.
+3. Güçlü model hatasında hızlı modele, o da olmazsa offline'a düş.
+4. `event=llm_call` loglarından günlük maliyet ve hata oranı izlenir; bütçe aşımında
+   `LLM_PROVIDER=offline` ile servis ayakta kalır. Kullanıcı başı limit `AI_DAILY_LIMIT`.
 
 ## 4. Sırlar ve yapılandırma
 
@@ -98,6 +117,8 @@ GEMINI_API_KEY=...            # yalnızca gemini seçiliyse
 OPENAI_API_KEY=...            # yalnızca openai seçiliyse
 LLM_MODEL_FAST=gemini-2.0-flash
 LLM_MODEL_SMART=gemini-2.5-pro
+DEEPSEEK_MODEL_SMART=...      # opsiyonel; plan üretimi (hard)
+DEEPSEEK_MODEL_FAST=...       # opsiyonel; agent sohbeti + plan fallback'i (easy)
 LLM_TIMEOUT_MS=20000
 AI_DAILY_LIMIT=10
 ```

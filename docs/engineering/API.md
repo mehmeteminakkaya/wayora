@@ -23,6 +23,8 @@
 | `GET` / `PATCH` / `DELETE` | `/api/trips/:id` | Rota detayı / güncelle / sil |
 | `POST` | `/api/trips/:id/generate` | Offline/LLM plan üret |
 | `POST` | `/api/trips/:id/experiences` | Seçilen katalog deneyimlerini rotaya aktar |
+| `GET` | `/api/trips/:tripId/weather` | Gezi duraklarının saatlik hava tahminlerini getir (oturum gerekli) |
+| `GET` | `/api/trips/:id/calendar.ics` | Oturumdaki kullanıcıya ait geziyi iCalendar dosyası olarak indir |
 | `POST` | `/api/trips/:tripId/days/:dayId/activities` | Güne aktivite ekle |
 | `PATCH` / `DELETE` | `/api/activities/:id` | Aktiviteyi güncelle / sil |
 | `GET` | `/api/cities` | 14 şehir özeti |
@@ -53,6 +55,11 @@ bellekte cache'lenir; keşif endpoint'leri IP başına saatte 120 istekle sını
 Şehir endpoint'leri herkese açıktır. Kullanıcı verisi döndüren tüm endpoint'ler
 `requireAuth` ile korunur; başka kullanıcının kaynağı **404** döner.
 
+Hava durumu endpoint'i yalnızca gezi sahibine açıktır; oturum yoksa 401, başkasının/olmayan
+gezi için 404, destinasyon katalogda yoksa 422 `WEATHER_LOCATION_MISSING` döner. Veri
+Open-Meteo'dan alınır (anahtar gerekmez), 15 dakika cache'lenir; 16 günlük tahmin ufku
+dışındaki tarihler `unknown` olarak işaretlenir.
+
 ## Hata biçimi
 
 ```json
@@ -67,8 +74,12 @@ bellekte cache'lenir; keşif endpoint'leri IP başına saatte 120 istekle sını
 ## Rate limit
 
 - Giriş/kayıt: 15 dakikada 30 başarısız deneme.
-- AI plan üretimi: kullanıcı başına `AI_DAILY_LIMIT` (varsayılan 10).
+- Otomatik plan üretimi: IP başına günlük `AI_DAILY_LIMIT` (varsayılan 10).
+- Wayora Agent ve hava durumu: IP başına saatte ayrı ayrı 60 istek.
+- Canlı keşif: IP başına saatte 120 istek.
 - Test ortamında rate limit devre dışıdır.
+
+Operasyon, deploy ve SLO ayrıntıları: [`OPERATIONS.md`](OPERATIONS.md).
 
 ## Veri modeli
 

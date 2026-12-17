@@ -25,6 +25,10 @@ const envSchema = z
     OPENAI_API_KEY: z.string().optional(),
     DEEPSEEK_API_KEY: z.string().optional(),
     DEEPSEEK_MODEL: z.string().default('deepseek-chat'),
+    // Week 10 görev bazlı yönlendirme. Boşsa DEEPSEEK_MODEL kullanılır.
+    // SMART: plan üretimi (hard), FAST: agent sohbeti ve plan fallback'i (easy).
+    DEEPSEEK_MODEL_SMART: z.string().min(1).optional(),
+    DEEPSEEK_MODEL_FAST: z.string().min(1).optional(),
     DEEPSEEK_WEB_SEARCH: z
       .enum(['true', 'false'])
       .default('true')

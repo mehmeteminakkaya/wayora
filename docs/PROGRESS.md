@@ -40,10 +40,41 @@
   `LLM_TIMEOUT_MS` ile uyumlu sağlayıcı zaman aşımı.
 - Harita yedeği dürüstleştirildi: eksik Mapbox token'ı ile WebGL hatası ayrı mesaj gösterir;
   harita stil düğmeleri 44 px dokunma hedefine çıkarıldı.
+- W-36 web tarafı: rota detayında "Takvime aktar (.ics)" düğmesi; `GET /api/trips/:id/calendar.ics`
+  dosyasını indirir (test: `App.test.tsx`).
+- Week 10 LLM gateway (`llm-gateway.ts`): görev bazlı routing (itinerary=hard, agent_chat=easy),
+  SMART → FAST → offline fallback zinciri, token/maliyet hesabı, `event=llm_call` JSON logu
+  ve `npm run llm:bench -w api` ölçüm betiği.
+- `COURSE_TRACEABILITY.md` Week 6-10 ile genişletildi; boşluklar öncelik sırasıyla listelendi.
+- Spec 004 hava durumu (Aykut): `GET /api/trips/:tripId/weather` Open-Meteo ile konum bazlı
+  saatlik tahmin, tek saatlik risk uyarıları ve 15 dk cache; web'de aktivite yanında hava
+  etiketi, geçmiş aktivitede çizgi; Place koordinat onarım betiği (`db:repair-places`).
+- `npm audit fix`: vite 8.4.2 + semver 7.8.6 (kritik RCE ve ReDoS kapatıldı, `npm audit` temiz).
+- Bağımlılık güncellemeleri (dependabot): React 19.3.1, three 0.187, mapbox-gl 3.35,
+  express-rate-limit 8.7.5, GitHub Actions major sürümleri.
+- `COURSE_TRACEABILITY.md` 17 Ara doğrulama turu: ders repo `6960cbc` (Week 7/8 sırası,
+  Week 8 slaytları), iddialar koda karşı kontrol edildi; test sayısı 249, açık boşluklar
+  listelendi.
+- Week 7 agent prompt injection savunması: araç sonuçları `<untrusted_tool_result>` bloğunda
+  (`<`/`>` kaçırılır), `MAX_TOOL_CALLS_PER_STEP=4`, bilinmeyen araç reddi; `agent.test.ts`
+  altında 5 savunma testi (254 test toplam). Canlı LLM ile kırmızı takım denemesi anahtar bekliyor.
+- Week 8 orchestration: `.agents/subagents/` rol kartları (explorer, planner, implementer,
+  critic, verifier), `docs/ORCHESTRATION.md` §7 goal pattern + §8 sınırlı Ralph loop,
+  `scripts/goal-loop.mjs` (main'de red, en fazla 10 tur, no-progress durdurması; elle doğrulandı).
+- Week 6 operasyon: `docs/OPERATIONS.md` (deploy akışı, rollback + veri güvenliği, runtime
+  sinyalleri, SLO/error budget, incident runbook, insan kapısı). CodeRabbit PR yorumu
+  olmadığı için LLM-based review ◐ olarak düzeltildi.
+- Agent event hook'ları: `.agents/hooks/post-edit.mjs` (edit sonrası lint) ve
+  `stop-test.mjs` (tur sonrası test); `.claude/settings.json` PostToolUse + Stop ile bağlı.
 
 ## Next
 
-- Takvim indirme düğmesini web arayüzüne ekleyince README'deki API kullanım notunu güncelle.
+- Week 10: gerçek anahtarla `npm run llm:bench -w api` çalıştır, sonucu `docs/audit/llm-benchmark.md`'ye ekle.
+- Week 7: canlı LLM ile prompt injection kırmızı takım denemesi (anahtar gerektirir).
+- Week 6: Sentry benzeri hata izleme + alarm; CodeRabbit uygulamasını depoda aktifleştir;
+  feature flag/canary; PR bazında insan-vs-AI review kaydı.
+- Week 4: reading notları (Lost in the Middle vb.); context rot ölçümü.
+
 - Bildirim/e-posta ve gerçek zamanlı sohbet.
 - AI üretiminde adım adım ilerleme ve tahmini süre.
 - Gerçek kullanıcı doğrulaması, moderasyon kuyruğu ve rapor SLA’sı.

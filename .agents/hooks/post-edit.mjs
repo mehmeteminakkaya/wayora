@@ -4,10 +4,11 @@
 // agent'a geri besler). Girdi: stdin'de hook JSON'u (`tool_input.file_path`) veya argv[2] yol.
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { dirname, relative, resolve } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
+const OXLINT_BIN = join(ROOT, 'node_modules', 'oxlint', 'bin', 'oxlint')
 const CODE_FILE = /\.(?:[cm]?[jt]sx?)$/
 
 function pathFromInput() {
@@ -30,13 +31,13 @@ if (rel.startsWith('..') || rel.includes('node_modules/')) process.exit(0)
 const workspace = rel.startsWith('api/') ? 'api' : rel.startsWith('web/') ? 'web' : null
 if (!workspace) process.exit(0)
 
-const result = spawnSync(`npm run lint -w ${workspace}`, {
-  cwd: ROOT,
-  shell: true,
+// Kabuk kullanmadan güncel Node ile oxlint'i ilgili workspace'te çalıştır.
+const result = spawnSync(process.execPath, [OXLINT_BIN], {
+  cwd: join(ROOT, workspace),
   encoding: 'utf8',
 })
-if (result.status !== 0) {
-  const output = `${result.stdout ?? ''}\n${result.stderr ?? ''}`.trim()
+if (result.error || result.status !== 0) {
+  const output = `${result.stdout ?? ''}\n${result.stderr ?? ''}\n${result.error?.message ?? ''}`.trim()
   console.error(`[hook:post-edit] lint başarısız (${rel}):\n${output.slice(-2000)}`)
   process.exit(2)
 }

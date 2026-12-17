@@ -82,9 +82,8 @@ Mevcut sürümde kullanıcı:
 - **Hava durumu** — Wayora, saati ve geçerli konumu olan duraklar için Open-Meteo'dan
   saatlik tahmin alır. Aşırı sıcak, yağış ve rüzgâr gibi riskleri gösterir. Bir durakta
   tahmin alınamazsa diğer duraklar ve gezi planı kullanılabilir kalır.
-- **Takvim aktarımı** — Rota sahibi, API üzerinden geziyi `.ics` dosyası olarak
-  indirip Google Takvim, Apple Takvim veya Outlook'a aktarabilir. Web arayüzünde
-  henüz indirme düğmesi yok.
+- **Takvim aktarımı** — Rota sahibi, rota detayındaki "Takvime aktar (.ics)" düğmesiyle
+  geziyi `.ics` dosyası olarak indirip Google Takvim, Apple Takvim veya Outlook'a aktarabilir.
 - **Wayora Agent** — Giriş yapan kullanıcılar DeepSeek destekli sohbetle katalogda
   arama yapabilir, uygulama içi sayfaları açabilir, etkinlik ve örnek uçuş bulabilir.
 
@@ -606,15 +605,14 @@ npm test
 npm run build
 ```
 
-[`de9cbcb` sürümündeki CI çalışmasında](https://github.com/mehmeteminakkaya/wayora/actions/runs/49395494347)
-**233 testin tamamı geçti.** Daha yeni sürümleri [GitHub Actions](https://github.com/mehmeteminakkaya/wayora/actions/workflows/ci.yml)
-üzerinden kontrol edebilirsin.
+[`main` üzerindeki son CI çalışmalarını](https://github.com/mehmeteminakkaya/wayora/actions/workflows/ci.yml)
+veya 18 Ara 2026 yerel doğrulamasını baz al: **254 testin tamamı geçti.**
 
 | Kontrol | Sonuç |
 | :--- | ---: |
-| API testleri | 180 / 180 |
-| Web testleri | 53 / 53 |
-| Toplam Vitest | **233 / 233** |
+| API testleri | 199 / 199 |
+| Web testleri | 55 / 55 |
+| Toplam Vitest | **254 / 254** |
 | Lint | geçti |
 | Typecheck | geçti |
 | Production build | geçti |
@@ -694,7 +692,7 @@ Bu maddeler tamamlanmış gibi gösterilmez; arayüz gerekli yerlerde fallback v
 - [x] Bulut deploy ve üretim veritabanı (Vercel + Neon PostgreSQL).
 - [x] Durak bazlı hava durumu ve risk uyarıları (Open-Meteo).
 - [x] Rotayı API üzerinden takvim dosyası (`.ics`) olarak indirme.
-- [ ] Rota detayına takvim indirme düğmesi ekleme.
+- [x] Rota detayına takvim indirme düğmesi ekleme.
 - [ ] Fiziksel cihaz ve gerçek kullanıcı testi.
 
 ## Dokümanlar

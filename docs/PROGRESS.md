@@ -69,7 +69,6 @@
 
 ## Next
 
-- Takvim indirme düğmesini web arayüzüne ekleyince README'deki API kullanım notunu güncelle.
 - Week 10: gerçek anahtarla `npm run llm:bench -w api` çalıştır, sonucu `docs/audit/llm-benchmark.md`'ye ekle.
 - Week 7: canlı LLM ile prompt injection kırmızı takım denemesi (anahtar gerektirir).
 - Week 6: Sentry benzeri hata izleme + alarm; CodeRabbit uygulamasını depoda aktifleştir;

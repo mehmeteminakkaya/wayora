@@ -40,10 +40,19 @@
   `LLM_TIMEOUT_MS` ile uyumlu sağlayıcı zaman aşımı.
 - Harita yedeği dürüstleştirildi: eksik Mapbox token'ı ile WebGL hatası ayrı mesaj gösterir;
   harita stil düğmeleri 44 px dokunma hedefine çıkarıldı.
+- W-36 web tarafı: rota detayında "Takvime aktar (.ics)" düğmesi; `GET /api/trips/:id/calendar.ics`
+  dosyasını indirir (test: `App.test.tsx`).
+- Week 10 LLM gateway (`llm-gateway.ts`): görev bazlı routing (itinerary=hard, agent_chat=easy),
+  SMART → FAST → offline fallback zinciri, token/maliyet hesabı, `event=llm_call` JSON logu
+  ve `npm run llm:bench -w api` ölçüm betiği.
+- `COURSE_TRACEABILITY.md` Week 6-10 ile genişletildi; boşluklar öncelik sırasıyla listelendi.
 
 ## Next
 
 - Takvim indirme düğmesini web arayüzüne ekleyince README'deki API kullanım notunu güncelle.
+- Week 10: gerçek anahtarla `npm run llm:bench -w api` çalıştır, sonucu `docs/audit/llm-benchmark.md`'ye ekle.
+- Week 7: agent sohbeti için prompt injection saldırı/engelleme testi.
+
 - Bildirim/e-posta ve gerçek zamanlı sohbet.
 - AI üretiminde adım adım ilerleme ve tahmini süre.
 - Gerçek kullanıcı doğrulaması, moderasyon kuyruğu ve rapor SLA’sı.

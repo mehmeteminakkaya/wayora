@@ -9,10 +9,12 @@ import {
   type ItineraryInput,
   type LlmConfig,
 } from './itinerary.ts'
+import { setLlmCallSink, type LlmCallRecord } from './llm-gateway.ts'
 
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+  setLlmCallSink(null)
 })
 
 const input: ItineraryInput = {
@@ -283,5 +285,98 @@ describe('LLM yönlendirme ve fallback', () => {
 
     expect(meta).toMatchObject({ provider: 'deepseek', fallback: false, model: 'deepseek-chat' })
     expect(plan.days[0]?.activities[0]?.title).toBe(place.name)
+  })
+})
+
+describe('Week 10 model zinciri ve maliyet ölçümü', () => {
+  function planBody() {
+    const place = candidates[0]!
+    return {
+      days: [
+        {
+          dayIndex: 1,
+          activities: [
+            {
+              title: place.name,
+              category: place.category,
+              startTime: '09:00',
+              endTime: '11:00',
+              estimatedCost: 15,
+              googlePlaceId: place.googlePlaceId,
+            },
+          ],
+        },
+      ],
+      tips: [],
+    }
+  }
+
+  function chatResponse(content: string, usage = { prompt_tokens: 3000, completion_tokens: 1500 }) {
+    return new Response(JSON.stringify({ choices: [{ message: { content } }], usage }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    })
+  }
+
+  const deepseekConfig: LlmConfig = {
+    ...offlineConfig,
+    LLM_PROVIDER: 'deepseek',
+    DEEPSEEK_API_KEY: 'test-key',
+    DEEPSEEK_MODEL: 'deepseek-chat',
+    DEEPSEEK_MODEL_SMART: 'deepseek-reasoner',
+    DEEPSEEK_MODEL_FAST: 'deepseek-chat',
+    DEEPSEEK_WEB_SEARCH: false,
+  }
+
+  it('güçlü model şemaya uymazsa hızlı modele düşer ve iki denemenin maliyetini toplar', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const records: LlmCallRecord[] = []
+    setLlmCallSink((record) => records.push(record))
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(chatResponse('bu JSON değil', { prompt_tokens: 3000, completion_tokens: 100 }))
+      .mockResolvedValueOnce(chatResponse(JSON.stringify(planBody())))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const { plan, meta } = await generateItinerary(input, candidates, deepseekConfig)
+
+    const models = fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body as string).model)
+    expect(models).toEqual(['deepseek-reasoner', 'deepseek-chat'])
+    expect(meta).toMatchObject({ provider: 'deepseek', model: 'deepseek-chat', fallback: true })
+    expect(meta.attempts?.map((a) => [a.model, a.ok])).toEqual([
+      ['deepseek-reasoner', false],
+      ['deepseek-chat', true],
+    ])
+    expect(meta.usage).toEqual({ inputTokens: 6000, outputTokens: 1600 })
+    // (3000×0.28 + 100×0.42) + (3000×0.28 + 1500×0.42) = 0.000882 + 0.00147
+    expect(meta.costUsd).toBe(0.002352)
+    expect(plan.days[0]?.activities[0]?.title).toBe(candidates[0]!.name)
+    expect(records.map((r) => [r.task, r.model, r.ok])).toEqual([
+      ['itinerary', 'deepseek-reasoner', false],
+      ['itinerary', 'deepseek-chat', true],
+    ])
+  })
+
+  it('zincirdeki tüm modeller başarısız olursa offline plana düşer', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const fetchMock = vi.fn().mockResolvedValue(new Response('{}', { status: 503 }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const { plan, meta } = await generateItinerary(input, candidates, deepseekConfig)
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(meta).toMatchObject({ provider: 'offline', fallback: true, costUsd: null })
+    expect(meta.attempts?.every((a) => !a.ok)).toBe(true)
+    expect(plan.days).toHaveLength(3)
+  })
+
+  it('güçlü model başarılıysa yedek model çağrılmaz', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(chatResponse(JSON.stringify(planBody())))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const { meta } = await generateItinerary(input, candidates, deepseekConfig)
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(meta).toMatchObject({ model: 'deepseek-reasoner', fallback: false, costUsd: 0.00147 })
   })
 })

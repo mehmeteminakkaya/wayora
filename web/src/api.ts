@@ -354,6 +354,29 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return body as T
 }
 
+// Sunucunun Content-Disposition başlığından dosya adını okur; yoksa güvenli bir varsayılan döner.
+export function fileNameFromDisposition(header: string | null, fallback: string): string {
+  const match = header?.match(/filename="?([^";]+)"?/i)
+  return match?.[1]?.trim() || fallback
+}
+
+async function downloadFile(path: string, fallbackName: string) {
+  const res = await fetch(`${API_URL}${path}`, { credentials: 'include' })
+  if (!res.ok) {
+    const body: unknown = await res.json().catch(() => null)
+    const error = (body as { error?: { code?: string; message?: string } } | null)?.error
+    throw new ApiError(
+      res.status,
+      error?.code ?? 'UNKNOWN',
+      error?.message ?? `İstek başarısız (${res.status})`,
+    )
+  }
+  return {
+    blob: await res.blob(),
+    fileName: fileNameFromDisposition(res.headers.get('content-disposition'), fallbackName),
+  }
+}
+
 export const api = {
   getHealth: () => request<Health>('/api/health'),
 
@@ -400,6 +423,9 @@ export const api = {
     }),
 
   deleteTrip: (id: string) => request<void>(`/api/trips/${id}`, { method: 'DELETE' }),
+
+  downloadTripCalendar: (id: string) =>
+    downloadFile(`/api/trips/${encodeURIComponent(id)}/calendar.ics`, 'wayora-rota.ics'),
 
   generateTrip: (id: string) =>
     request<{ trip: Trip; meta: GenerationMeta }>(`/api/trips/${id}/generate`, {

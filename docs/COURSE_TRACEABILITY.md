@@ -112,3 +112,67 @@ Kapsam: Week 1-5 dersleri ve midterm study guide'daki kavramlar.
 - **Sonuç:** “Her şeyi kodladım” demek yanlış olur; “ürün pratiğinde Week 1-5'in ana
   mühendislik konseptlerini büyük ölçüde uyguladım, teorik okumaların bir kısmını dokümante
   etmedim” doğru cevap.
+
+---
+
+# Ders Konseptleri · Week 6-10 İzlenebilirlik
+
+Kaynak: ders reposundaki `lectures/06…10` ve `assignments/06…10` (11 Ara 2026 itibarıyla).
+Gösterge yukarıdakiyle aynı.
+
+## Week 6 · Agentic Code Review and Testing
+
+| Konsept | Durum | Kanıt / not |
+| :--- | :--- | :--- |
+| Deterministic guardrails (lint/test build'i kırar) | ✅ | `.github/workflows/ci.yml`: lint, typecheck, test, build, `npm audit`; `.githooks/pre-commit`. |
+| LLM-based review | ✅ | `.coderabbit.yaml`, `.agents/skills/wayora-review` (ACCEPT / REVISE). |
+| Human-vs-AI review karşılaştırması | ◐ | `docs/AI_REVIEW.md` süreci var; PR bazında "benim yorumum vs AI yorumu" tablosu yok. |
+| Safe deployment (preview, rollback, kademeli yayın) | ◐ | Vercel preview/instant rollback platformda var ama süreç olarak dokümante değil. |
+| Runtime safety / monitoring agents | ◐ | `/api/health`, rate limit, LLM zaman aşımı + offline fallback var; yapılandırılmış log, hata izleme ve alarm yok (`console.*`). |
+
+## Week 7 · Security in the Age of AI
+
+| Konsept | Durum | Kanıt / not |
+| :--- | :--- | :--- |
+| SAST | ✅ | `semgrep.yml`, `codeql.yml` workflow'ları. |
+| SCA / bağımlılık | ✅ | `dependabot.yml`, CI `npm audit`, `.npmrc` `min-release-age=7` (ör. effect GHSA-7589-6fvf-x4pw düzeltmesi). |
+| Secret leak | ✅ | `secret-scan.yml` + `.gitleaks.toml`; `.env` gitignore'da. |
+| Prompt injection azaltımı | ✅ | `itinerary.ts` `<untrusted_user_notes>` / `<untrusted_web_research>` sınırlayıcıları, zod ile çıktı doğrulama, aday dışı yer kimliklerinin atılması; agent sistem promptu araç sonuçlarını güvenilmez sayar. |
+| Injection'ın gösterilmesi + engellendiğinin kanıtı | ◐ | Itinerary testinde sınırlayıcı kontrolü var; agent sohbeti için "ignore the above" saldırı testi yok. |
+| Agent-assisted triage | ✅ | `.agents/skills/wayora-security`. |
+
+## Week 8 · Agent Orchestration
+
+| Konsept | Durum | Kanıt / not |
+| :--- | :--- | :--- |
+| Generator-critic loop | ✅ | `docs/ORCHESTRATION.md`, `wayora-feature` + `wayora-review` skill'leri. |
+| Paralel agent'lar + worktree izolasyonu | ✅ | `scripts/new-worktree.mjs`, `task/W-35-T-1` ve `task/W-36-T-1` paralel dalları. |
+| Goal pattern | ◐ | Task spec'lerinde kabul kriterleri hedef görevi görüyor; desen adıyla dokümante değil. |
+| Ralph loop | — | Repoda karşılığı yok. |
+| Subagent pattern | ◐ | Rolleri tarif ediliyor; somut subagent tanım dosyası yok (Week 5'teki boşlukla aynı). |
+| Autonomy seviyeleri | ✅ | `docs/AI_NATIVE_TEAM.md` L0-L4. |
+
+## Week 9 · Software Factory
+
+| Konsept | Durum | Kanıt / not |
+| :--- | :--- | :--- |
+| Üretilen kodu eleştirel değerlendirme | ✅ | `docs/audit/` (UI/e2e/axe audit'leri, `FIX_LOG.md`). |
+| Deploy sonrası agent'ı çalıştırma/güvenceye alma | ◐ | Wayora Agent'ta saatlik limit, bağlam sınırı, zaman aşımı var; üretimde agent davranış izlemesi yok. |
+| Kendini iyileştiren sistem | — | Kapsam dışı; 1000 kullanıcı simülasyonu ilgili bir deney. |
+
+## Week 10 · AI-Native Teams, Gateway, Routing, Cost
+
+| Konsept | Durum | Kanıt / not |
+| :--- | :--- | :--- |
+| Task-aware model routing | ✅ | `api/src/services/llm-gateway.ts`: `itinerary` (hard) → SMART, `agent_chat` (easy) → FAST; DeepSeek için `DEEPSEEK_MODEL_SMART/FAST`. Agent sohbeti artık gateway'den model alıyor. |
+| Fallback (döngü korumalı) | ✅ | `modelChain`: SMART → FAST → offline; en fazla iki model, tekrar yok. Test: `itinerary.test.ts` "Week 10 model zinciri". |
+| Tek politika noktası (gateway) | ✅ | Yönlendirme, fallback, token/maliyet ve `event=llm_call` logu tek modülde; LiteLLM yerine kendi ince katmanımız. |
+| Maliyet/latency ölçümü ve politika | ◐ | `meta.usage/costUsd/attempts`, `npm run llm:bench -w api` tablosu ve `docs/AI_NATIVE_TEAM.md` politikası hazır; **gerçek anahtarla 10+10 ölçüm henüz çalıştırılmadı.** |
+
+## Week 6-10 gerçek boşlukları (öncelik sırasıyla)
+
+1. **Week 10:** routing, fallback ve ölçüm altyapısı tamam; kalan iş gerçek anahtarla
+   `npm run llm:bench -w api` çalıştırıp sonucu `docs/audit/llm-benchmark.md`'ye eklemek.
+2. **Week 7:** agent sohbeti için prompt injection saldırı + engelleme testi.
+3. **Week 6:** yapılandırılmış log / hata izleme; deploy ve rollback adımlarının yazılması.
+4. **Week 8:** goal pattern ve Ralph loop'un repoda örneklenmesi.

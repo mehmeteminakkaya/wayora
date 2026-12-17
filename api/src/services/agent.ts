@@ -1,6 +1,7 @@
 import type { Config } from '../config.ts'
 import type { Db } from '../lib/prisma.ts'
 import { searchCityCatalog } from './city-catalog.ts'
+import { estimateCostUsd, extractUsage, recordLlmCall, routeModel } from './llm-gateway.ts'
 import { resolveAirportCode, searchDuffelFlights } from './duffel.ts'
 import { searchTicketmasterEvents } from './ticketmaster.ts'
 
@@ -21,6 +22,7 @@ type AgentConfig = Pick<
   | 'DEEPSEEK_API_KEY'
   | 'DEEPSEEK_MODEL'
   | 'LLM_TIMEOUT_MS'
+  | 'DEEPSEEK_MODEL_FAST'
   | 'TICKETMASTER_API_KEY'
   | 'DUFFEL_ACCESS_TOKEN'
   | 'DISCOVERY_TIMEOUT_MS'
@@ -114,22 +116,60 @@ type ModelMessage = {
 }
 
 async function callModel(messages: ModelMessage[], config: AgentConfig, withTools: boolean) {
-  const response = await fetch('https://api.deepseek.com/chat/completions', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${config.DEEPSEEK_API_KEY}` },
-    body: JSON.stringify({
-      model: config.DEEPSEEK_MODEL,
-      temperature: 0.5,
-      messages,
-      ...(withTools ? { tools: TOOLS } : {}),
-    }),
-    signal: AbortSignal.timeout(config.LLM_TIMEOUT_MS),
+  // Week 10: sohbet "easy" katmandır; agent her zaman DeepSeek kullanır (araç çağrısı).
+  // Model seçimi gateway'den gelir: DEEPSEEK_MODEL_FAST, yoksa DEEPSEEK_MODEL.
+  const model = routeModel('agent_chat', {
+    LLM_PROVIDER: 'deepseek',
+    DEEPSEEK_MODEL: config.DEEPSEEK_MODEL,
+    DEEPSEEK_MODEL_FAST: config.DEEPSEEK_MODEL_FAST,
   })
-  if (!response.ok) throw new Error(`DeepSeek HTTP ${response.status}`)
-  const data = (await response.json()) as { choices?: Array<{ message?: ModelMessage }> }
-  const message = data.choices?.[0]?.message
-  if (!message) throw new Error('DeepSeek boş yanıt döndü')
-  return message
+  const startedAt = Date.now()
+  try {
+    const response = await fetch('https://api.deepseek.com/chat/completions', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${config.DEEPSEEK_API_KEY}`,
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0.5,
+        messages,
+        ...(withTools ? { tools: TOOLS } : {}),
+      }),
+      signal: AbortSignal.timeout(config.LLM_TIMEOUT_MS),
+    })
+    if (!response.ok) throw new Error(`DeepSeek HTTP ${response.status}`)
+    const data = (await response.json()) as {
+      choices?: Array<{ message?: ModelMessage }>
+      usage?: unknown
+    }
+    const usage = extractUsage('deepseek', data)
+    recordLlmCall({
+      task: 'agent_chat',
+      provider: 'deepseek',
+      model,
+      ok: true,
+      latencyMs: Date.now() - startedAt,
+      usage,
+      costUsd: estimateCostUsd(model, usage),
+    })
+    const message = data.choices?.[0]?.message
+    if (!message) throw new Error('DeepSeek boş yanıt döndü')
+    return message
+  } catch (error) {
+    recordLlmCall({
+      task: 'agent_chat',
+      provider: 'deepseek',
+      model,
+      ok: false,
+      latencyMs: Date.now() - startedAt,
+      usage: null,
+      costUsd: null,
+      error: error instanceof Error ? error.message : String(error),
+    })
+    throw error
+  }
 }
 
 async function runTool(

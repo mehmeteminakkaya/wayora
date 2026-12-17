@@ -48,6 +48,18 @@ describe('chatWithAgent', () => {
     expect(body.tools.length).toBeGreaterThan(0)
   })
 
+  it('sohbeti gateway üzerinden hızlı (easy) modele yönlendirir', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(reply({ role: 'assistant', content: 'Selam!' }))
+    vi.stubGlobal('fetch', fetchMock)
+    await chatWithAgent(
+      [{ role: 'user', content: 'Roma?' }],
+      { ...config, DEEPSEEK_MODEL_FAST: 'deepseek-fast-test' },
+      db,
+    )
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string)
+    expect(body.model).toBe('deepseek-fast-test')
+  })
+
   it('open_page aracı site içi yönlendirme eylemi üretir', async () => {
     const fetchMock = vi
       .fn()

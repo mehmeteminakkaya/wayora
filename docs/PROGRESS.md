@@ -46,6 +46,12 @@
   SMART → FAST → offline fallback zinciri, token/maliyet hesabı, `event=llm_call` JSON logu
   ve `npm run llm:bench -w api` ölçüm betiği.
 - `COURSE_TRACEABILITY.md` Week 6-10 ile genişletildi; boşluklar öncelik sırasıyla listelendi.
+- Spec 004 hava durumu (Aykut): `GET /api/trips/:tripId/weather` Open-Meteo ile konum bazlı
+  saatlik tahmin, tek saatlik risk uyarıları ve 15 dk cache; web'de aktivite yanında hava
+  etiketi, geçmiş aktivitede çizgi; Place koordinat onarım betiği (`db:repair-places`).
+- `npm audit fix`: vite 8.4.2 + semver 7.8.6 (kritik RCE ve ReDoS kapatıldı, `npm audit` temiz).
+- Bağımlılık güncellemeleri (dependabot): React 19.3.1, three 0.187, mapbox-gl 3.35,
+  express-rate-limit 8.7.5, GitHub Actions major sürümleri.
 
 ## Next
 

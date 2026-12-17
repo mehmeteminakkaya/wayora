@@ -52,6 +52,9 @@
 - `npm audit fix`: vite 8.4.2 + semver 7.8.6 (kritik RCE ve ReDoS kapatıldı, `npm audit` temiz).
 - Bağımlılık güncellemeleri (dependabot): React 19.3.1, three 0.187, mapbox-gl 3.35,
   express-rate-limit 8.7.5, GitHub Actions major sürümleri.
+- `COURSE_TRACEABILITY.md` 17 Ara doğrulama turu: ders repo `6960cbc` (Week 7/8 sırası,
+  Week 8 slaytları), iddialar koda karşı kontrol edildi; test sayısı 249, açık boşluklar
+  listelendi.
 
 ## Next
 

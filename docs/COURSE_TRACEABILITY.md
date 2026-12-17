@@ -1,7 +1,10 @@
-# Ders Konseptleri · Week 1-5 İzlenebilirlik
+# Ders Konseptleri · Week 1-10 İzlenebilirlik
 
 Kaynak: `scottyUX/Software-engineering-in-the-age-of-ai` (ders repo'su; yalnızca okundu).
-Kapsam: Week 1-5 dersleri ve midterm study guide'daki kavramlar.
+Son doğrulama: 17 Ara 2026, ders repo commit `6960cbc` (Week 7 Security ↔ Week 8 Orchestration
+sırası ve Week 8 slaytları dahil). Kapsam: Week 1-10 dersleri ve midterm study guide'daki kavramlar.
+Dersin ayrı starter repolardaki lab ödevleri bu belgenin kapsamı dışındadır; burada ders
+kavramlarının Wayora ürününe entegrasyonu izlenir.
 
 > Kısa cevap: **Tüm konseptler %100 işlenmiş değil.** Ürün mühendisliği pratiklerinin
 > büyük bölümü repoda karşılık buluyor; bazıları kısmi, bazıları ise ders/reading
@@ -17,7 +20,7 @@ Kapsam: Week 1-5 dersleri ve midterm study guide'daki kavramlar.
 
 | Konsept | Durum | Kanıt / not |
 | :--- | :--- | :--- |
-| Vibe coding vs engineering; verification farkı | ✅ | `AGENTS.md` test-first kuralı, CI, `docs/AI_REVIEW.md`, 82 test. |
+| Vibe coding vs engineering; verification farkı | ✅ | `AGENTS.md` test-first kuralı, CI, `docs/AI_REVIEW.md`, 249 otomatik test (web 55 + api 194). |
 | Spectrum (vibe → structured → agentic) ve risk | ◐ | Pratikte agentic/structured akış var; spektrum tablosu ayrıca yazılı değil. |
 | Implementer → orchestrator rol değişimi | ✅ | `docs/AI_NATIVE_TEAM.md`, `docs/ORCHESTRATION.md` rolleri. |
 | Human-in-the-loop zorunlu checkpoint | ✅ | `AGENTS.md`, autonomy L0-L4, insan onayı; AI kendi işini onaylamıyor. |
@@ -128,7 +131,7 @@ Gösterge yukarıdakiyle aynı.
 | LLM-based review | ✅ | `.coderabbit.yaml`, `.agents/skills/wayora-review` (ACCEPT / REVISE). |
 | Human-vs-AI review karşılaştırması | ◐ | `docs/AI_REVIEW.md` süreci var; PR bazında "benim yorumum vs AI yorumu" tablosu yok. |
 | Safe deployment (preview, rollback, kademeli yayın) | ◐ | Vercel preview/instant rollback platformda var ama süreç olarak dokümante değil. |
-| Runtime safety / monitoring agents | ◐ | `/api/health`, rate limit, LLM zaman aşımı + offline fallback var; yapılandırılmış log, hata izleme ve alarm yok (`console.*`). |
+| Runtime safety / monitoring agents | ◐ | `/api/health`, rate limit, LLM zaman aşımı + offline fallback ve `event=llm_call` JSON logu var; hata izleme (Sentry vb.) ve alarm yok, log'lar `console.*` üzerinden. |
 
 ## Week 7 · Security in the Age of AI
 
@@ -176,3 +179,30 @@ Gösterge yukarıdakiyle aynı.
 2. **Week 7:** agent sohbeti için prompt injection saldırı + engelleme testi.
 3. **Week 6:** yapılandırılmış log / hata izleme; deploy ve rollback adımlarının yazılması.
 4. **Week 8:** goal pattern ve Ralph loop'un repoda örneklenmesi.
+
+## Doğrulama turu · 17 Ara 2026
+
+Ders reposu `6960cbc`'a çekildi (Week 7/8 sırası ve Week 8 slaytları geldi); aşağıdaki
+iddialar dokümana değil koda karşı kontrol edildi:
+
+- **CI ve guardrail'ler:** `.github/workflows/ci.yml` lint, typecheck, test, build ve
+  `npm audit --omit=dev --audit-level=high` çalıştırıyor; `.githooks/pre-commit` lint + typecheck;
+  Semgrep, CodeQL, gitleaks ve dependabot workflow'ları yerinde.
+- **Review:** `.coderabbit.yaml` path bazlı talimatlarla dolu; `wayora-review` skill'i
+  ACCEPT/REVISE rubric'ini taşıyor.
+- **Güvenlik:** `itinerary.ts` içinde `<untrusted_user_notes>` / `<untrusted_web_research>`
+  sınırlayıcıları ve testi var; `agent.ts` sistem promptu kullanıcı ve araç sonuçlarını
+  güvenilmez sayıyor.
+- **Orchestration:** `scripts/new-worktree.mjs`, `docs/ORCHESTRATION.md` rolleri,
+  `docs/AI_NATIVE_TEAM.md` L0-L4 autonomy; `.agents/` altında yalnızca 3 skill var
+  (subagent tanım dosyası yok).
+- **MCP:** `mcp/wayora-context/server.mjs` stdio + path traversal kontrolü ile yerinde.
+- **Week 10:** `llm-gateway.ts` routing + iki adımlı zincir + maliyet + `llm_call` logu;
+  `llm-benchmark.ts` çalışmaya hazır ama `api/.env` olmadığı için gerçek ölçüm yapılmadı;
+  `docs/audit/llm-benchmark.md` henüz yok.
+- **Test ve audit:** 249 test (web 55 + api 194), lint/typecheck/build temiz;
+  `npm audit` 0 açık (vite 8.4.2, semver 7.8.6).
+
+Hâlâ açık olanlar: yukarıdaki Week 6-10 listesi, Week 1-5 "Gerçek boşluklar" listesi,
+subagent config dosyaları, agent event hook'ları, reading notları ve per-PR insan-vs-AI
+review karşılaştırması.

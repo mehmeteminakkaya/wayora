@@ -9,6 +9,8 @@ planı gün gün düzenler.
 
 İstinye Üniversitesi **JOB-191** ders projesi (GrepThink ekibi).
 
+**[Final teslimi](docs/deliverables/final-project-wayora.md)** · [Sunum (PPTX)](docs/deliverables/slides/Wayora_Final_Presentation_EN_Team.pptx) · [Sunum (PDF)](docs/deliverables/slides/Wayora_Final_Presentation_EN_Team.pdf)
+
 [Canlı uygulama](https://wayora-ten.vercel.app/) · [Demo akışı](#demo-akışı) · [Test sonuçları](#test-ve-doğrulama)
 
 14 şehirde 140 deneyimi keşfedebilir, durakları kendin seçebilir veya planı
@@ -235,7 +237,7 @@ wayora/
 │   ├── adr/             mimari karar kayıtları (ADR-004 hava durumu)
 │   ├── tasks/           sprint görev spec'leri (W-35, W-36)
 │   ├── audit/           denetim raporları (reports/) ve ekran görüntüleri (screenshots/)
-│   ├── deliverables/    hoca teslimi, raporlar (docx/pdf), sunumlar (pptx)
+│   ├── deliverables/    final proje özeti ve sunum
 │   └── assets/          README ve belge görselleri
 ├── .agents/skills/      agent skill'leri (feature, review, security)
 ├── .agents/subagents/   rol kartları (explorer, planner, implementer, critic, verifier)
@@ -447,7 +449,7 @@ API ve web çalışma alanı komutları: [`SETUP.md`](docs/engineering/SETUP.md#
 
 | Kişi | Rol |
 | :--- | :--- |
-| Bayram Selim Yılmaz | Product Owner · Frontend Lead |
+| Bayram Selim Yılmaz | Product Owner · UI/UX · H.O.E. |
 | Mehmet Emin Akkaya | Scrum Master · Backend + AI Lead |
 | Ezgi Turan | Designer |
 | Aykut Kayra Akkuş | Database |

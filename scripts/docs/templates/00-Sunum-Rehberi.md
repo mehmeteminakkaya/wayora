@@ -20,7 +20,7 @@ AI fallback, sosyal güvenlik ve test kanıtı var.”
 
 ## 2–4 dk · Yapılanlar belgesi
 
-`docs/deliverables/professor/01-Yapilanlar.pdf` dosyasını aç.
+`dist/professor/01-Yapilanlar.pdf` dosyasını aç.
 
 - Tek bakışta metrikleri göster: 14/140, 82 test, 22/22 audit, canlı health.
 - Alan alan yapılanlar tablosundan üç satır seç: AI, sosyal, mobil.
@@ -28,7 +28,7 @@ AI fallback, sosyal güvenlik ve test kanıtı var.”
 
 ## 4–6 dk · User Stories
 
-`docs/deliverables/professor/02-User-Stories.pdf` dosyasını aç.
+`dist/professor/02-User-Stories.pdf` dosyasını aç.
 
 - 23 story’nin özet tablosunu göster.
 - US-20/21/22’yi aç: sosyal eşleşme, sohbet, güvenlik.
@@ -37,7 +37,7 @@ AI fallback, sosyal güvenlik ve test kanıtı var.”
 
 ## 6–8 dk · Proje Yönetimi
 
-`docs/deliverables/professor/03-Proje-Yonetimi.pdf` dosyasını aç.
+`dist/professor/03-Proje-Yonetimi.pdf` dosyasını aç.
 
 - Sprint tablosu ve RACI.
 - AI-native çalışma modeli: spec-first, worktree, generator/critic, insan onayı.
@@ -46,7 +46,7 @@ AI fallback, sosyal güvenlik ve test kanıtı var.”
 
 ## 8–10 dk · Ders Konseptleri
 
-`docs/deliverables/professor/04-Ders-Konseptleri.pdf` dosyasını aç.
+`dist/professor/04-Ders-Konseptleri.pdf` dosyasını aç.
 
 - Week 1–5 özet matrisini göster.
 - Güçlü kapsam: SDD, context, MCP, skills, guardrails.

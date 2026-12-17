@@ -12,7 +12,7 @@ Belgeler konuya göre klasörlenmiştir. Yeni belge eklerken aşağıdaki tabloy
 | [`tasks/`](tasks/) | Sprint görev spec'leri (Repo Metrics formatı) | [`sprint-3/W-36-T-1.md`](tasks/sprint-3/W-36-T-1.md) |
 | [`course/`](course/) | Ders kavramı izlenebilirliği ve teslim listesi | [`COURSE_TRACEABILITY.md`](course/COURSE_TRACEABILITY.md) |
 | [`audit/`](audit/) | Denetim raporu, düzeltme kaydı, `reports/` (JSON/HTML), `screenshots/` | [`AUDIT_REPORT.md`](audit/AUDIT_REPORT.md) |
-| [`deliverables/`](deliverables/) | Hoca teslimi (`professor/`), raporlar (`reports/`), sunumlar (`slides/`) | [`../course/TESLIMLER.md`](course/TESLIMLER.md) |
+| [`deliverables/`](deliverables/) | Final proje özeti ve İngilizce sunum | [Teslim dosyaları](course/TESLIMLER.md) |
 | [`assets/`](assets/) | README ve belgelerde kullanılan görseller | — |
 
 ## Belge listesi
@@ -38,7 +38,8 @@ Belgeler konuya göre klasörlenmiştir. Yeni belge eklerken aşağıdaki tabloy
 
 ## Kurallar
 
-- Markdown belgeler kaynak gerçektir; `deliverables/` altındaki docx/pdf/pptx dosyaları
-  `scripts/docs/` üreticileriyle bunlardan türetilir ve teslim tarihindeki durumu yansıtır.
+- Final dosyaları [teslim listesinde](course/TESLIMLER.md) yer alır. Sunum değiştiğinde
+  PPTX ve slayt PDF’ini birlikte güncelle. Konuşma metni ve konuşmacı notları ekip içinde kalır.
+- `scripts/docs/` altındaki önceki rapor üreticileri yerel çıktıları `dist/` altına yazar.
 - Ekran görüntüleri `audit/screenshots/`, makine çıktısı raporlar `audit/reports/` altına yazılır.
 - Agent'ların her oturumda okuduğu kurallar burada değil, kök ve alan `AGENTS.md` dosyalarındadır.

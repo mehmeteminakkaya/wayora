@@ -2,7 +2,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "docs" / "deliverables" / "professor" / "assets"
+OUT = ROOT / "scripts" / "docs" / "templates" / "assets"
 OUT.mkdir(parents=True, exist_ok=True)
 
 W, H = 1600, 900

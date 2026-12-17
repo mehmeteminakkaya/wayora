@@ -9,7 +9,8 @@ from docx.shared import Cm, Pt, RGBColor
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / 'docs' / 'assets'
-OUT = ROOT / 'docs' / 'deliverables' / 'reports'
+OUT = ROOT / 'dist' / 'reports'
+OUT.mkdir(parents=True, exist_ok=True)
 
 INK = RGBColor(0x1B, 0x18, 0x14)
 TERRA = RGBColor(0xB6, 0x47, 0x2B)
@@ -402,7 +403,7 @@ def build_report():
     doc.add_heading('5. Gereksinimler ve User Story Özeti', level=1)
     add_paragraph(
         doc,
-        'Ayrıntılı user story kataloğu docs/deliverables/reports/Wayora-User-Stories.docx içindedir. Aşağıdaki tablo '
+        'Ayrıntılı user story kataloğu dist/reports/Wayora-User-Stories.docx içindedir. Aşağıdaki tablo '
         'ürünün ana dilimlerini ve mevcut durumunu özetler.',
     )
     add_table(

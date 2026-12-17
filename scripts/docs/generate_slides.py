@@ -7,7 +7,8 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / 'docs' / 'assets'
-OUT = ROOT / 'docs' / 'deliverables' / 'slides' / 'Wayora-Sunum.pptx'
+OUT = ROOT / 'dist' / 'slides' / 'Wayora-Sunum.pptx'
+OUT.parent.mkdir(parents=True, exist_ok=True)
 
 PUTTY = RGBColor(0xC8, 0xBC, 0xAA)
 PAPER = RGBColor(0xF4, 0xEA, 0xDA)

@@ -15,8 +15,8 @@ from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
 ROOT = Path(__file__).resolve().parents[2]
-SRC = ROOT / "docs" / "deliverables" / "professor"
-OUT = SRC
+SRC = ROOT / "scripts" / "docs" / "templates"
+OUT = ROOT / "dist" / "professor"
 
 INK = RGBColor(0x12, 0x12, 0x12)
 INK_2 = RGBColor(0x55, 0x57, 0x5C)
@@ -523,6 +523,9 @@ def build_pdf(html_path: Path, pdf_path: Path) -> bool:
 
 
 def main() -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(SRC / "assets", OUT / "assets", dirs_exist_ok=True)
+    (ROOT / "dist" / "reports").mkdir(parents=True, exist_ok=True)
     for source_name, stem, root_name in DOCS:
         source = SRC / source_name
         if not source.exists():
@@ -538,9 +541,9 @@ def main() -> None:
         # Eski kök dosya adlarını da güncel tut.
         if root_name in {"Wayora-User-Stories", "Wayora-Proje-Yonetimi"}:
             try:
-                shutil.copyfile(docx_path, ROOT / "docs" / "deliverables" / "reports" / f"{root_name}.docx")
+                shutil.copyfile(docx_path, ROOT / "dist" / "reports" / f"{root_name}.docx")
                 if pdf_path.exists():
-                    shutil.copyfile(pdf_path, ROOT / "docs" / "deliverables" / "reports" / f"{root_name}.pdf")
+                    shutil.copyfile(pdf_path, ROOT / "dist" / "reports" / f"{root_name}.pdf")
             except OSError as error:
                 print("warning: root copy skipped", root_name, error)
         print("ready", docx_path, "pdf", pdf_path.exists())

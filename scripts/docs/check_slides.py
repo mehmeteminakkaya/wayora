@@ -1,6 +1,6 @@
 from pptx import Presentation
 
-prs = Presentation('docs/deliverables/slides/Wayora-Sunum.pptx')
+prs = Presentation('docs/deliverables/slides/Wayora_Final_Presentation_EN_Team.pptx')
 width = prs.slide_width
 height = prs.slide_height
 print('slides:', len(prs.slides), 'size:', width, height)

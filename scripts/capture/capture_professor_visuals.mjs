@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 
 const BASE = 'https://wayora-ten.vercel.app'
 const PORT = 9224
-const OUT = 'docs/deliverables/professor/assets'
+const OUT = 'scripts/docs/templates/assets'
 
 async function login() {
   const response = await fetch(`${BASE}/api/auth/login`, {

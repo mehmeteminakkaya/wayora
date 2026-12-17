@@ -6,6 +6,8 @@
 
 ## Decided
 
+- GitHub teslim paketinde proje özeti, notsuz PPTX ve sunum PDF’i tutulur. Konuşma metni ve notlu PPTX ekip içinde kalır.
+
 - Demo akışında elle seçilen durakların günlere dağıtılması ve otomatik plan üretimi ayrı anlatılıyor.
 - Ürün V2 görsel dili ve mobil öncelikli düzen korunuyor.
 - AI sağlayıcısı DeepSeek; anahtar yoksa offline plan fallback'i çalışır.
@@ -22,6 +24,9 @@
 
 ## Done
 
+- [Final teslimi](../course/TESLIMLER.md) hazır. Mehmet açılışı, Selim canlı demoyu ve kapanışı üstleniyor.
+  Final sunumunun 4. slaydında dosya yollarını güncelleme örneği, 12. slaydında ekip incelemesi yer alıyor.
+
 - 14 şehir / 140 deneyim kataloğu; production katalogu seed edildi.
 - Yol Arkadaşları: profil, eşleşme, istek, sohbet, engelleme/bildirim.
 - Eşleşme boş durumu rehberi, ortak ilgi/ev sahipliği filtreleri ve “Daha fazla” sayfalama.
@@ -35,7 +40,7 @@
 - Keşfet/rota listeleri, harita yedeği ve deneyim fiyat kartı mobilde yeniden hizalandı.
 - Rota bazlı kod bölme: ana JS paketi 2,28 MB → 247 kB (gzip 78 kB); harita ayrı yükleniyor.
 - 12 sayfa mobil + masaüstü axe (WCAG 2.1 AA) taraması temiz.
-- README'deki test tablosu [CI çalışmasına](https://github.com/mehmeteminakkaya/wayora/actions/runs/49395494347)
+- README'deki test tablosu [CI çalışmasına](https://github.com/mehmeteminakkaya/wayora/actions/runs/50160780377)
   bağlandı; güncel doğrulama 254 test (web 55 + api 199).
 - Wayora Agent araç çağırma: katalog arama, site içi yönlendirme, Ticketmaster etkinlikleri ve
   Duffel uçuş fikri. Uçuş test modu hem araç sonucunda hem yanıtta açıkça etiketlenir.
@@ -80,8 +85,7 @@
 - Week 6: Sentry benzeri hata izleme + alarm; CodeRabbit uygulamasını depoda aktifleştir;
   feature flag/canary; PR bazlı insan-vs-AI review kaydı (`docs/agentic/AI_REVIEW_LOG.md`).
 - Week 4: reading notları (Lost in the Middle vb.); context rot ölçümü.
-- Teslim belgelerini (docx/pdf/pptx) `scripts/docs/` üreticileriyle yeni yollarla yeniden üret.
-
+- Demo öncesi İstanbul rotasını canlı uygulamada aç ve yedek sekmeyi hazırla.
 - Bildirim/e-posta ve gerçek zamanlı sohbet.
 - AI üretiminde adım adım ilerleme ve tahmini süre.
 - Gerçek kullanıcı doğrulaması, moderasyon kuyruğu ve rapor SLA’sı.
@@ -93,4 +97,3 @@
 
 - Sosyal özellikler production’da kalıcı mı kalacak, yoksa sunum sonrası temizlenecek mi?
 - Google Places/Duffel gibi dış sağlayıcılar için gerçek anahtar sağlanacak mı?
-- Ders sunumu için demo verisi local mi, canlı ortamda mı gösterilecek?

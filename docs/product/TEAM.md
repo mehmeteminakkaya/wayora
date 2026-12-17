@@ -7,7 +7,7 @@ GrepThink'teki resmi roller sabit. Teknik roller 14 Ekim 2026'da Scrum Master ta
 | Kişi | GitHub | Resmi rol | Teknik rol | Sorumlu olduğu |
 | :--- | :--- | :--- | :--- | :--- |
 | Mehmet Emin Akkaya | `mehmeteminakkaya` | Scrum Master | **Backend + AI Lead** | `api/`, AI gezi planı üretimi, Places entegrasyonu, CI/deploy |
-| Bayram Selim Yılmaz | `bsyilmaz` | Product Owner | **Frontend Lead** | `web/` mimarisi, sayfalar, harita arayüzü; backlog önceliği |
+| Bayram Selim Yılmaz | `bsyilmaz` | Product Owner | **UI/UX · H.O.E.** | `web/` mimarisi, sayfalar, harita arayüzü; backlog önceliği |
 | Ezgi Turan | `Ezzgiturann` | Member | Designer (UI/UX) | Figma wireframe/mockup, renk-tipografi, bileşen tasarımı |
 | Aykut Kayra Akkuş | `aykuttakkus` | Member | Database | Prisma şeması, migration'lar, seed/demo verisi |
 | Berfin Aksoy | `berfinaksoyy` | Member | Frontend + Test | Formlar, Selim'le sayfalar, testler, demo senaryosu |

@@ -280,6 +280,9 @@ export function TripDetailPage() {
   const [confirmTripDelete, setConfirmTripDelete] = useState(false)
   const [deletingTrip, setDeletingTrip] = useState(false)
   const [confirmRegenerate, setConfirmRegenerate] = useState(false)
+  const [calendarStatus, setCalendarStatus] = useState<'idle' | 'loading' | 'done' | 'error'>(
+    'idle',
+  )
   const [confirmActivityId, setConfirmActivityId] = useState<string | null>(null)
   const [deletingActivityId, setDeletingActivityId] = useState<string | null>(null)
   const [draggedActivityId, setDraggedActivityId] = useState<string | null>(null)
@@ -396,6 +399,25 @@ export function TripDetailPage() {
       setError(err instanceof Error ? err.message : 'Plan oluşturulamadı')
     } finally {
       setGenerating(false)
+    }
+  }
+
+  async function handleDownloadCalendar() {
+    if (!trip) return
+    setCalendarStatus('loading')
+    try {
+      const { blob, fileName } = await api.downloadTripCalendar(trip.id)
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = fileName
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      window.setTimeout(() => URL.revokeObjectURL(url), 0)
+      setCalendarStatus('done')
+    } catch {
+      setCalendarStatus('error')
     }
   }
 
@@ -660,6 +682,17 @@ export function TripDetailPage() {
                 ? 'Planı yeniden hazırla'
                 : 'Planı hazırla'}
           </button>
+          {hasPlan && (
+            <button
+              className="btn btn-secondary"
+              type="button"
+              onClick={() => void handleDownloadCalendar()}
+              disabled={calendarStatus === 'loading'}
+              aria-busy={calendarStatus === 'loading'}
+            >
+              {calendarStatus === 'loading' ? 'Hazırlanıyor...' : 'Takvime aktar (.ics)'}
+            </button>
+          )}
           <button
             className="btn btn-ghost"
             type="button"
@@ -671,6 +704,16 @@ export function TripDetailPage() {
             Geziyi sil
           </button>
         </div>
+        {calendarStatus === 'done' && (
+          <p className="helper" role="status">
+            Takvim dosyası indirildi. Google Takvim, Apple Takvim veya Outlook ile açabilirsin.
+          </p>
+        )}
+        {calendarStatus === 'error' && (
+          <p className="notice error" role="alert">
+            Takvim dosyası indirilemedi. Lütfen tekrar dene.
+          </p>
+        )}
       </header>
 
       {confirmRegenerate && (

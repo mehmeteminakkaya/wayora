@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import App from './App'
+import { fileNameFromDisposition } from './api'
 import { AuthProvider } from './auth/AuthContext'
 import { LanguageProvider } from './i18n.tsx'
 
@@ -196,5 +197,96 @@ describe('App', () => {
     renderAt('/trips')
     expect(await screen.findByText('Plan boş')).toBeInTheDocument()
     expect(screen.queryByText('Plan hazır')).not.toBeInTheDocument()
+  })
+
+  it('planlı rotayı takvim dosyası olarak indirir', async () => {
+    const plannedTrip = {
+      id: 't1',
+      title: 'Ada · Berlin',
+      destination: 'Berlin',
+      startDate: '2026-12-05',
+      endDate: '2026-12-05',
+      budget: null,
+      currency: 'EUR',
+      status: 'planned',
+      tips: [],
+      notes: null,
+      createdAt: '2026-11-01T00:00:00.000Z',
+      updatedAt: '2026-11-01T00:00:00.000Z',
+      days: [
+        {
+          id: 'd1',
+          dayIndex: 1,
+          date: '2026-12-05',
+          notes: null,
+          activities: [
+            {
+              id: 'a1',
+              order: 0,
+              title: 'Pergamon Müzesi',
+              category: 'museum',
+              startTime: '09:00',
+              endTime: '11:00',
+              estimatedCost: 12,
+              notes: null,
+              place: null,
+            },
+          ],
+        },
+      ],
+    }
+    const requested: string[] = []
+    mockApi((url) => {
+      requested.push(url)
+      if (url.endsWith('/api/auth/me')) {
+        return jsonResponse({ user: { id: 'u1', email: 'ada@example.com', name: 'Ada' } })
+      }
+      if (url.endsWith('/api/trips/t1/calendar.ics')) {
+        return new Response('BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n', {
+          status: 200,
+          headers: {
+            'content-type': 'text/calendar; charset=utf-8',
+            'content-disposition': 'attachment; filename="wayora-berlin-2026-12-05.ics"',
+          },
+        })
+      }
+      if (url.endsWith('/api/trips/t1')) return jsonResponse({ trip: plannedTrip })
+      return jsonResponse({ error: { code: 'NOT_FOUND', message: 'yok' } }, 404)
+    })
+    const createObjectURL = vi.fn(() => 'blob:wayora')
+    // jsdom URL.createObjectURL sağlamaz; test sonunda geri alınır.
+    const original = { create: URL.createObjectURL, revoke: URL.revokeObjectURL }
+    URL.createObjectURL = createObjectURL
+    URL.revokeObjectURL = vi.fn()
+    onTestFinished(() => {
+      URL.createObjectURL = original.create
+      URL.revokeObjectURL = original.revoke
+    })
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const originalScroll = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = vi.fn()
+    onTestFinished(() => {
+      Element.prototype.scrollIntoView = originalScroll
+    })
+
+    renderAt('/trips/t1')
+    fireEvent.click(await screen.findByRole('button', { name: 'Takvime aktar (.ics)' }))
+
+    expect(await screen.findByText(/Takvim dosyası indirildi/)).toBeInTheDocument()
+    expect(requested.some((url) => url.endsWith('/api/trips/t1/calendar.ics'))).toBe(true)
+    expect(createObjectURL).toHaveBeenCalledTimes(1)
+    const link = clickSpy.mock.instances[0] as unknown as HTMLAnchorElement
+    expect(link.download).toBe('wayora-berlin-2026-12-05.ics')
+    clickSpy.mockRestore()
+  })
+})
+
+describe('fileNameFromDisposition', () => {
+  it('başlıktaki dosya adını okur, yoksa varsayılanı döner', () => {
+    expect(
+      fileNameFromDisposition('attachment; filename="wayora-paris-2026-11-10.ics"', 'x.ics'),
+    ).toBe('wayora-paris-2026-11-10.ics')
+    expect(fileNameFromDisposition(null, 'wayora-rota.ics')).toBe('wayora-rota.ics')
+    expect(fileNameFromDisposition('attachment', 'wayora-rota.ics')).toBe('wayora-rota.ics')
   })
 })

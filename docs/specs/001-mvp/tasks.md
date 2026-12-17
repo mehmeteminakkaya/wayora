@@ -35,7 +35,7 @@
 
 - [x] `generateOfflinePlan` (pace, bütçe, ilgi alanı, gün içi tekrar yok)
 - [x] Gemini ve OpenAI adaptörleri (`fetch`, timeout, JSON modu)
-- [x] `routeModel` (itinerary → smart, quick_tip → fast)
+- [x] `routeModel` (itinerary → smart, agent_chat → fast) ve `modelChain` fallback (smart → fast → offline), `llm-gateway.ts`
 - [x] Zod şeması + `parseLlmPlan`
 - [x] Halüsinasyon filtresi (`normalizeLlmPlan`)
 - [x] Sağlayıcı hatasında offline fallback + `meta.fallback`

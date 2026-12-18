@@ -1,5 +1,5 @@
 import { MessageCircle, RotateCcw, Send, X } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
@@ -25,6 +25,8 @@ export function AgentChat() {
   const inputRef = useRef<HTMLInputElement>(null)
   const fabRef = useRef<HTMLButtonElement>(null)
   const shouldRefocus = useRef(false)
+  const messagesRef = useRef<Msg[]>([GREETING])
+  const busyRef = useRef(false)
   const titleId = useId()
 
   useEffect(() => {
@@ -80,35 +82,59 @@ export function AgentChat() {
   }
 
   function startNewChat() {
-    if (busy) return
+    if (busyRef.current) return
+    messagesRef.current = [GREETING]
     setMessages([GREETING])
     setText('')
     inputRef.current?.focus()
   }
 
-  async function send(event: React.FormEvent) {
-    event.preventDefault()
-    const content = text.trim()
-    if (!content || busy) return
-    const next = [...messages, { role: 'user' as const, content }]
+  const sendContent = useCallback(async (raw: string) => {
+    const content = raw.trim()
+    if (!content || busyRef.current) return
+    const next: Msg[] = [...messagesRef.current, { role: 'user', content }]
+    messagesRef.current = next
     setMessages(next)
     setText('')
+    busyRef.current = true
     setBusy(true)
     try {
       const { reply, actions } = await api.chatAgent(
         next
           .slice(1)
           .slice(-20)
-          .map(({ role, content }) => ({ role, content })),
+          .map(({ role, content: messageContent }) => ({ role, content: messageContent })),
       )
-      setMessages([...next, { role: 'assistant', content: reply, actions }])
+      const withReply: Msg[] = [...next, { role: 'assistant', content: reply, actions }]
+      messagesRef.current = withReply
+      setMessages(withReply)
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Bir hata oluştu.'
-      setMessages([...next, { role: 'assistant', content: message }])
+      const withError: Msg[] = [...next, { role: 'assistant', content: message }]
+      messagesRef.current = withError
+      setMessages(withError)
     } finally {
+      busyRef.current = false
       setBusy(false)
     }
+  }, [])
+
+  function send(event: React.FormEvent) {
+    event.preventDefault()
+    void sendContent(text)
   }
+
+  // Canlı demo: paneli dışarıdan açıp (isteğe bağlı) örnek soruyu otomatik gönderir.
+  useEffect(() => {
+    function handleDemoOpen(event: Event) {
+      const detail = (event as CustomEvent<{ prompt?: string }>).detail
+      shouldRefocus.current = false
+      setOpen(true)
+      if (detail?.prompt) void sendContent(detail.prompt)
+    }
+    window.addEventListener('wayora:agent-open', handleDemoOpen)
+    return () => window.removeEventListener('wayora:agent-open', handleDemoOpen)
+  }, [sendContent])
 
   if (!open) {
     return (

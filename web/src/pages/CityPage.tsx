@@ -8,6 +8,7 @@ import { CityEvents } from '../components/CityEvents'
 import { InteractiveMap } from '../components/InteractiveMap'
 import { Photo } from '../components/Photo'
 import { DetailSkeleton } from '../components/Skeletons'
+import { useDemoHandler } from '../demo/DemoContext'
 import { formatMoney } from '../lib/format'
 import {
   categoryLabel,
@@ -142,6 +143,36 @@ export function CityPage() {
   )
 
   const loading = Boolean(slug) && requestedSlug !== slug
+
+  // Canlı demo: Next ile sırayla 3 durağı seçer, sonra Rotanı oluştur'a basar.
+  useDemoHandler(
+    'pick',
+    async () => {
+      if (!city) throw new Error('Şehir rehberi yüklenemedi.')
+      const wanted = ['Kadıköy Pazarı', 'İstanbul Modern', 'Galata Kulesi']
+      const ids = wanted.map((name) => city.experiences.find((item) => item.name === name)?.id)
+      if (ids.some((id) => !id)) throw new Error('Demo durakları katalogda bulunamadı.')
+      setSelectedIds([])
+      await new Promise((resolve) => window.setTimeout(resolve, 180))
+      for (const id of ids as string[]) {
+        setSelectedIds((current) => [...current, id])
+        await new Promise((resolve) => window.setTimeout(resolve, 240))
+      }
+    },
+    Boolean(city),
+  )
+
+  useDemoHandler(
+    'create',
+    () => {
+      if (!city) throw new Error('Şehir rehberi yüklenemedi.')
+      if (selectedIds.length === 0) throw new Error('Önce durakları seç.')
+      navigate(
+        `/trips/new?destination=${encodeURIComponent(city.name)}&experiences=${encodeURIComponent(selectedIds.join(','))}`,
+      )
+    },
+    Boolean(city),
+  )
 
   if (!slug) {
     return (

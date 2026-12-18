@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import type { Pace } from '../api'
+import { useDemoHandler } from '../demo/DemoContext'
 import { formatMoney, formatShortDate, titleCaseTr, todayIso, tripDayCount } from '../lib/format'
 
 const CITIES = [
@@ -164,34 +165,31 @@ export function NewTripPage() {
     if (step > 1) setStep(step - 1)
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (step < 3) {
-      goNext()
-      return
+  async function submitTrip(input: {
+    startDate: string
+    endDate: string
+    budget: string
+    pace: Pace
+    currency: string
+  }): Promise<void> {
+    if (busy) return
+    if (createdTripId) {
+      throw new Error('Rota zaten oluşturuldu; sayfadaki “Oluşturulan rotayı aç” bağlantısını kullan.')
     }
-
-    const message = validateStep(3)
-    if (message) {
-      setError(message)
-      return
-    }
-    if (busy || createdTripId) return
-
     setBusy(true)
     setPhase('saving')
     setError(null)
 
     let tripId: string | null = null
     try {
-      const noteLines = [notes.trim(), `Tempo tercihi: ${paceLabel(pace)}`].filter(Boolean)
+      const noteLines = [notes.trim(), `Tempo tercihi: ${paceLabel(input.pace)}`].filter(Boolean)
       const { trip } = await api.createTrip({
         title: title.trim() || `${titleCaseTr(destination)} rotası`,
         destination: titleCaseTr(destination),
-        startDate,
-        endDate,
-        budget: budget === '' ? null : Number(budget),
-        currency,
+        startDate: input.startDate,
+        endDate: input.endDate,
+        budget: input.budget === '' ? null : Number(input.budget),
+        currency: input.currency,
         notes: noteLines.join('\n'),
       })
 
@@ -207,19 +205,66 @@ export function NewTripPage() {
       navigate(`/trips/${trip.id}`)
     } catch (err) {
       setPhase('idle')
-      setError(
-        tripId
-          ? selectedExperienceIds.length > 0
-            ? 'Rota kaydedildi ama seçili duraklar aktarılamadı. Seçimlerin duruyor; rotayı açıp yeniden deneyebilirsin.'
-            : 'Rota oluşturuldu ama plan hazırlanamadı. Girdilerin duruyor; rotayı açıp yeniden deneyebilirsin.'
-          : err instanceof Error
-            ? err.message
-            : 'Rota oluşturulamadı. Girdilerin duruyor; tekrar deneyebilirsin.',
-      )
+      const message = tripId
+        ? selectedExperienceIds.length > 0
+          ? 'Rota kaydedildi ama seçili duraklar aktarılamadı. Seçimlerin duruyor; rotayı açıp yeniden deneyebilirsin.'
+          : 'Rota oluşturuldu ama plan hazırlanamadı. Girdilerin duruyor; rotayı açıp yeniden deneyebilirsin.'
+        : err instanceof Error
+          ? err.message
+          : 'Rota oluşturulamadı. Girdilerin duruyor; tekrar deneyebilirsin.'
+      setError(message)
+      throw new Error(message)
     } finally {
       setBusy(false)
     }
   }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (step < 3) {
+      goNext()
+      return
+    }
+
+    const message = validateStep(3)
+    if (message) {
+      setError(message)
+      return
+    }
+    try {
+      await submitTrip({ startDate, endDate, budget, pace, currency })
+    } catch {
+      // Hata mesajı submitTrip içinde formun uyarı alanına yazıldı.
+    }
+  }
+
+  // Canlı demo: Next ile tarih (Bu hafta sonu → 2 gün) ve bütçe/tempo adımları otomatik doldurulur.
+  useDemoHandler(
+    'dates',
+    async () => {
+      const weekend = weekendDates()
+      setError(null)
+      setPreset('weekend')
+      setStartDate(weekend.startDate)
+      setEndDate(weekend.endDate)
+      await new Promise((resolve) => window.setTimeout(resolve, 320))
+      setStep(3)
+    },
+    Boolean(destinationParam),
+  )
+
+  useDemoHandler(
+    'budget',
+    async () => {
+      setError(null)
+      setBudget('200')
+      setCurrency('EUR')
+      setPace('moderate')
+      await new Promise((resolve) => window.setTimeout(resolve, 320))
+      await submitTrip({ startDate, endDate, budget: '200', pace: 'moderate', currency: 'EUR' })
+    },
+    Boolean(destinationParam),
+  )
 
   return (
     <div className="page narrow">

@@ -34,7 +34,8 @@ Belgeler konuya göre klasörlenmiştir. Yeni belge eklerken aşağıdaki tabloy
 [`PROGRESS`](agentic/PROGRESS.md)
 
 **specs/** · [`001-mvp`](specs/001-mvp/) · [`002-live-discovery`](specs/002-live-discovery/) ·
-[`003-hitchhiker-match`](specs/003-hitchhiker-match/) · [`004-weather-integration`](specs/004-weather-integration/)
+[`003-hitchhiker-match`](specs/003-hitchhiker-match/) · [`004-weather-integration`](specs/004-weather-integration/) ·
+[`005-demo-mode`](specs/005-demo-mode/)
 
 ## Kurallar
 

@@ -8,6 +8,7 @@ import { DetailSkeleton } from '../components/Skeletons'
 import { LiveDiscovery } from '../components/LiveDiscovery'
 import { InteractiveMap } from '../components/InteractiveMap'
 import { Photo } from '../components/Photo'
+import { DEMO_AGENT_PROMPT, useDemoHandler } from '../demo/DemoContext'
 import { CATEGORY_LABELS, formatMoney, formatShortDate } from '../lib/format'
 import { activityRiskWarningText, activityWeatherView, weatherTimeContext } from '../lib/activity-weather'
 import type { WeatherTimeContext } from '../lib/activity-weather'
@@ -28,6 +29,42 @@ function formatDayShort(isoDate: string): string {
     month: 'short',
     timeZone: 'UTC',
   }).format(new Date(`${isoDate}T00:00:00.000Z`))
+}
+
+/** Rota detayında canlı demo adımlarını (sırala, harita+2. gün, Agent) yürütür. */
+function TripDemoBridge({
+  day,
+  secondDayId,
+  onMove,
+  onSelectDay,
+  onShowMap,
+}: {
+  day: Trip['days'][number]
+  secondDayId: string | null
+  onMove: (activityId: string, direction: -1 | 1) => Promise<void>
+  onSelectDay: (dayId: string) => void
+  onShowMap: () => void
+}) {
+  useDemoHandler('reorder', async () => {
+    const second = day.activities[1]
+    if (!second) throw new Error('İlk günde yukarı taşınacak ikinci durak bulunamadı.')
+    await onMove(second.id, -1)
+  })
+
+  useDemoHandler('map', async () => {
+    if (!secondDayId) throw new Error('İkinci gün bulunamadı.')
+    onShowMap()
+    await new Promise((resolve) => window.setTimeout(resolve, 300))
+    onSelectDay(secondDayId)
+  })
+
+  useDemoHandler('agent', () => {
+    window.dispatchEvent(
+      new CustomEvent('wayora:agent-open', { detail: { prompt: DEMO_AGENT_PROMPT } }),
+    )
+  })
+
+  return null
 }
 
 function durationLabel(startTime: string | null, endTime: string | null): string | null {
@@ -650,6 +687,15 @@ export function TripDetailPage() {
 
   return (
     <div className="page">
+      {activeDay && (
+        <TripDemoBridge
+          day={activeDay}
+          secondDayId={trip.days[1]?.id ?? null}
+          onMove={handleMove}
+          onSelectDay={selectDay}
+          onShowMap={() => setView('map')}
+        />
+      )}
       <Link className="back-link" to="/trips">
         Rotalarım
       </Link>

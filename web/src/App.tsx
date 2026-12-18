@@ -2,6 +2,7 @@ import { lazy } from 'react'
 import { Route, Routes, useParams } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { ProtectedRoute } from './components/ProtectedRoute'
+import { DemoProvider } from './demo/DemoContext'
 import { LandingPage } from './pages/LandingPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 
@@ -48,24 +49,26 @@ function CityPageRoute() {
 
 export default function App() {
   return (
-    <Routes>
-      <Route element={<Layout />}>
-        <Route index element={<LandingPage />} />
-        <Route path="kesfet" element={<ExplorePage />} />
-        <Route path="kesfet/:slug" element={<CityPageRoute />} />
-        <Route path="kesfet/:slug/:experienceSlug" element={<ExperiencePage />} />
-        <Route path="login" element={<LoginPage />} />
-        <Route path="register" element={<RegisterPage />} />
-        <Route element={<ProtectedRoute />}>
-          <Route path="onboarding" element={<OnboardingPage />} />
-          <Route path="trips" element={<TripsPage />} />
-          <Route path="yol-arkadaslari" element={<HitchhikerPage />} />
-          <Route path="trips/new" element={<NewTripPage />} />
-          <Route path="trips/:id" element={<TripDetailPage />} />
-          <Route path="profil" element={<ProfilePage />} />
+    <DemoProvider>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<LandingPage />} />
+          <Route path="kesfet" element={<ExplorePage />} />
+          <Route path="kesfet/:slug" element={<CityPageRoute />} />
+          <Route path="kesfet/:slug/:experienceSlug" element={<ExperiencePage />} />
+          <Route path="login" element={<LoginPage />} />
+          <Route path="register" element={<RegisterPage />} />
+          <Route element={<ProtectedRoute />}>
+            <Route path="onboarding" element={<OnboardingPage />} />
+            <Route path="trips" element={<TripsPage />} />
+            <Route path="yol-arkadaslari" element={<HitchhikerPage />} />
+            <Route path="trips/new" element={<NewTripPage />} />
+            <Route path="trips/:id" element={<TripDetailPage />} />
+            <Route path="profil" element={<ProfilePage />} />
+          </Route>
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
-        <Route path="*" element={<NotFoundPage />} />
-      </Route>
-    </Routes>
+      </Routes>
+    </DemoProvider>
   )
 }

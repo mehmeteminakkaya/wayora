@@ -77,6 +77,11 @@
 - Repo yapısı düzenlendi (PR #57): `docs/` konu klasörleri, `scripts/` amaç klasörleri;
   README sadeleştirildi, ayrıntılar `docs/engineering/{SETUP,API,FRONTEND,TESTING}.md`
   dosyalarına taşındı; `docs/README.md` doküman haritası eklendi.
+- Canlı Demo Modu (`docs/specs/005-demo-mode/spec.md`): yalnızca demo hesabında görünen
+  `Demo` düğmesi ve 7 adımlı `Next` kılavuz paneli. Next tıklamalarıyla 3 durak seçimi,
+  rota sihirbazı (Bu hafta sonu → 2 gün, 200 € + Dengeli), `Planı oluştur`, sıralama,
+  Harita + 2. gün ve Wayora Agent (örnek soru) gerçek API çağrılarıyla otomatik yürür;
+  `web/src/demo/DemoFlow.test.tsx` uçtan uca kapsar.
 
 ## Next
 
